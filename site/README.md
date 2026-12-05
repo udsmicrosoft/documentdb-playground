@@ -2,25 +2,25 @@
 
 The latest attempt is separate from the last conclusive compatibility evidence.
 
-Latest workflow attempt: [47280482365, attempt 1](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/47280482365/attempts/1), started **2026-12-04 06:19:57 UTC**, workflow conclusion **success**.
+Latest workflow attempt: [47531965561, attempt 1](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/47531965561/attempts/1), started **2026-12-05 14:41:39 UTC**, workflow conclusion **success**.
 
 ## mongoose
 
 | Client / DocumentDB | Profile | Evidence | Verified cases | Last conclusive | Latest attempt | Attempted at | Details |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 9.11.0 / 0.117.0 | node24-linux-x64-mongoose | Working | 17/17 | 2026-12-04 06:21:03 UTC | Working | 2026-12-04 06:21:03 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/47280482365/attempts/1) |
+| 9.11.0 / 0.117.0 | node24-linux-x64-mongoose | Working | 17/17 | 2026-12-05 14:42:50 UTC | Working | 2026-12-05 14:42:50 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/47531965561/attempts/1) |
 
 ## nodejs
 
 | Client / DocumentDB | Profile | Evidence | Verified cases | Last conclusive | Latest attempt | Attempted at | Details |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.7.0 / 0.117.0 | node24-linux-x64-async | Working | 17/17 | 2026-12-04 06:20:51 UTC | Working | 2026-12-04 06:20:51 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/47280482365/attempts/1) |
+| 7.7.0 / 0.117.0 | node24-linux-x64-async | Working | 17/17 | 2026-12-05 14:42:47 UTC | Working | 2026-12-05 14:42:47 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/47531965561/attempts/1) |
 
 ## pymongo
 
 | Client / DocumentDB | Profile | Evidence | Verified cases | Last conclusive | Latest attempt | Attempted at | Details |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 4.18.0 / 0.117.0 | python312-linux-x64-sync | Working | 17/17 | 2026-12-04 06:21:05 UTC | Working | 2026-12-04 06:21:05 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/47280482365/attempts/1) |
+| 4.18.0 / 0.117.0 | python312-linux-x64-sync | Working | 17/17 | 2026-12-05 14:42:38 UTC | Working | 2026-12-05 14:42:38 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/47531965561/attempts/1) |
 
 Timestamps describe executions, not dashboard refreshes. Intentional-failure demonstrations are excluded. Freshness follows the registry and execution-input digests.
 
