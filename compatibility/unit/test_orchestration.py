@@ -151,7 +151,12 @@ def test_changed_releases_are_added_or_re_pinned_entries(tmp_path, registry, sel
 def test_matrix_cli_serializes_the_selected_runs(monkeypatch, capsys, registry, release, tag):
     runs = workflow.select_runs(registry, "all", None, release)
     assert run_cli(monkeypatch, "matrix", "--documentdb-version", release) == 0
-    labels = {"mongoose": "mongoose", "nodejs": "mongodb-node", "pymongo": "pymongo"}
+    labels = {
+        "beanie": "beanie",
+        "mongoose": "mongoose",
+        "nodejs": "mongodb-node",
+        "pymongo": "pymongo",
+    }
     assert json.loads(capsys.readouterr().out) == {
         "include": [
             {**run, "documentdb_release_tag": tag, "integration_label": labels[run["integration"]]}

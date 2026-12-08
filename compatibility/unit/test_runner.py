@@ -148,7 +148,12 @@ def test_cleanup_uses_only_the_invocation_label(monkeypatch):
 
 @pytest.mark.parametrize(
     ("name", "integration"),
-    [("pymongo", "pymongo"), ("mongodb-node", "nodejs"), ("nodejs", "nodejs")],
+    [
+        ("pymongo", "pymongo"),
+        ("mongodb-node", "nodejs"),
+        ("nodejs", "nodejs"),
+        ("beanie", "beanie"),
+    ],
 )
 def test_cli_selects_the_registry_default(
     tmp_path, record, registry, monkeypatch, name, integration

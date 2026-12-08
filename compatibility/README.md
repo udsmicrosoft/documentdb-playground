@@ -102,6 +102,27 @@ collection creation and command buffering disabled. Every declared scenario must
 pass; there are no known-failure exemptions. Transactions, population,
 plugins, middleware, vector search, and unlisted model APIs are outside this profile.
 
+### Beanie model coverage
+
+The Beanie profile runs the same model and document scenarios as Mongoose through
+Beanie's asynchronous ODM API on PyMongo's `AsyncMongoClient`:
+
+| Area | Behavior checked |
+| --- | --- |
+| Connection | Authenticated administrative ping through the initialized model's client |
+| Creation | `Document.insert`, `insert_many`, identifiers, Pydantic casting, defaults, and exact readback |
+| Reads and cursors | `Document.get` with string-ID casting, missing documents, operator filters, projection models, sorting, counts, and observed `getMore` |
+| Writes | Document `save`, `Set` updates, `Push` with `UpdateResponse.NEW_DOCUMENT`, deletes, result objects, and persisted effects |
+| Aggregation and indexes | Exact aggregation output, `Settings.indexes` applied by `init_beanie`, index listing, and duplicate-key rejection |
+| Validation and BSON | Pydantic validation on construction and `validate_on_save`, ObjectId, 64-bit integers, Decimal128, dates, binary values, arrays, booleans, and nested models |
+
+Each scenario runs in its own event loop with a fresh client and database, and
+`init_beanie` skips index creation except in the index scenarios. The adapter
+pins PyMongo in its `requirements.txt` so a driver release cannot change the
+Beanie result without a reviewed change; the installed PyMongo version is recorded
+as a dependency. Links, views, time series, migrations, event hooks, state
+management, vector search, and unlisted APIs are outside this profile.
+
 ## Run locally
 
 Use a Python 3.12 virtual environment or a prepared Python 3.12 tooling container,
@@ -119,6 +140,8 @@ python -m compatibility.runner --integration mongodb-node \
   --output compatibility/.test-results/mongodb-node-001/result.json
 python -m compatibility.runner --integration mongoose \
   --output compatibility/.test-results/mongoose-001/result.json
+python -m compatibility.runner --integration beanie \
+  --output compatibility/.test-results/beanie-001/result.json
 ```
 
 Each invocation requires a fresh output path and creates fresh credentials,
@@ -151,6 +174,8 @@ python -m compatibility.runner --integration mongodb-node --demonstration \
   --output compatibility/.test-results/mongodb-node-demo-001/result.json
 python -m compatibility.runner --integration mongoose --demonstration \
   --output compatibility/.test-results/mongoose-demo-001/result.json
+python -m compatibility.runner --integration beanie --demonstration \
+  --output compatibility/.test-results/beanie-demo-001/result.json
 ```
 
 This runs the normal scenarios plus one labeled intentional assertion failure

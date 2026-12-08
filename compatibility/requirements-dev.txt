@@ -1,5 +1,6 @@
 -r requirements.txt
 -r integrations/pymongo/requirements.txt
+beanie==2.2.0
 pymongo==4.18.0
 black>=24
 isort>=5.12

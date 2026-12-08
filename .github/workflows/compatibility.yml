@@ -12,6 +12,7 @@ on:
           - pymongo
           - mongodb-node
           - mongoose
+          - beanie
         default: all
         required: true
       version:

@@ -16,6 +16,7 @@ playground's README states what it needs.
 [![PyMongo compatibility](/../compatibility-data/site/badges/pymongo.svg)](/../compatibility-data/site/README.md#pymongo)
 [![mongodb-node compatibility](/../compatibility-data/site/badges/nodejs.svg)](/../compatibility-data/site/README.md#mongodb-node)
 [![Mongoose compatibility](/../compatibility-data/site/badges/mongoose.svg)](/../compatibility-data/site/README.md#mongoose)
+[![Beanie compatibility](/../compatibility-data/site/badges/beanie.svg)](/../compatibility-data/site/README.md#beanie)
 
 [Run details and accessible results](/../compatibility-data/site/README.md)
 show tested versions, actual execution timestamps, and the latest attempt
