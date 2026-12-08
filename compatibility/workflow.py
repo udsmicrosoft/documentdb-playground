@@ -24,10 +24,11 @@ from compatibility.contracts import (
     version_allowed,
 )
 from compatibility.publish import render
-from compatibility.readme import markdown_cell
+from compatibility.readme import attention, markdown_cell
 from compatibility.results import (
     RunKey,
     append_result,
+    diagnostic_line,
     read_result,
     result_key,
     validate_incoming_result,
@@ -225,9 +226,12 @@ def collect_report(
             row["trigger"] or "None",
             row["state"],
             f"{row['passed']}/{row['expected']}",
-            row["error"] or "",
+            diagnostic_line(row["error"] or ""),
         ]
         lines.append("| " + " | ".join(markdown_cell(cell) for cell in cells) + " |")
+    problems = attention(rows)
+    if problems:
+        lines.extend(["", "### Needs attention", "", *problems])
     if errors:
         lines.extend(["", "### Reporting errors", ""])
         lines.extend(f"- {markdown_cell(error)}" for error in errors)

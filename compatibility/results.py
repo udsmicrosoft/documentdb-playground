@@ -104,6 +104,22 @@ def append_result(store: Path, result: dict[str, Any]) -> Path:
     return destination
 
 
+def diagnostic_line(message: str, limit: int = 200) -> str:
+    """Reduce a traceback to the line that states what went wrong."""
+    lines = [line.strip() for line in message.splitlines() if line.strip()]
+    pytest_errors = [line[1:].strip() for line in lines if line.startswith("E ")]
+    return (pytest_errors or lines or [""])[0][:limit]
+
+
+def reproduce_command(integration: str, version: str, documentdb_version: str) -> str:
+    label = integration_label(integration)
+    return (
+        f"python -m compatibility.runner --integration {label} --version {version} "
+        f"--documentdb-version {documentdb_version} --output "
+        f"compatibility/.test-results/{label}-{version}-{documentdb_version}/result.json"
+    )
+
+
 def dashboard_rows(
     results: list[dict[str, Any]],
     registry: dict[str, Any],
@@ -190,7 +206,17 @@ def dashboard_rows(
                 "trigger": latest["trigger"] if latest else None,
                 "detection_id": latest.get("detection_id") if latest else None,
                 "run_url": latest["run_url"] if latest else None,
+                "result_id": latest["id"] if latest else None,
                 "error": error,
+                "failures": [
+                    {
+                        "id": test["id"],
+                        "outcome": test["outcome"],
+                        "line": diagnostic_line(test["message"]),
+                    }
+                    for test in (latest["tests"] if latest else [])
+                    if test["outcome"] in ("failed", "error")
+                ],
                 "passed": sum(test["outcome"] == "passed" for test in tests),
                 "expected": len(
                     coverage_source["expected_tests"]

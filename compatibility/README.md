@@ -165,7 +165,14 @@ incomplete, or infrastructure-failed execution cannot become Working and is
 reported as Not tested unless a conclusive compatibility failure is present.
 
 Inspect the scenario diagnostics and declared coverage before reporting a
-compatibility problem. Distinguish an operation mismatch from a package-download,
+compatibility problem. Each non-green profile is listed under "Needs attention" in
+the workflow run summary and on the README dashboard's details page, with every
+failed or errored scenario, the line that states its error, and a local
+reproduction command. The job log names the same scenarios and adds error
+annotations to the run page. The details page also links each profile's latest
+result record on the `compatibility-data` branch, which keeps full messages after
+workflow artifacts expire; `result.log` in the run's artifact has the client's
+complete output. Distinguish an operation mismatch from a package-download,
 readiness, or cleanup failure. Include a minimal synthetic reproduction, the
 integration and database versions, the profile, and sanitized result/log details.
 Never share credentials or customer data.

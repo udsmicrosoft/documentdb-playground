@@ -175,6 +175,19 @@ def test_package_cache_is_only_supported_by_node_integrations(tmp_path, registry
         )
 
 
+def test_job_log_names_failed_scenarios_without_command_injection(record, monkeypatch, capsys):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    record["tests"][0].update(outcome="failed", message="E   bad 100% ::warning::x ##[group]y\nz")
+    runner.report_problems(record, "Failing")
+    lines = capsys.readouterr().out.splitlines()
+    scenario = record["tests"][0]["id"]
+    assert lines[0] == f"  {scenario} failed: bad 100% ::warning::x ## [group]y"
+    assert lines[1].startswith("::error title=pymongo ")
+    assert lines[1].endswith(f"::{scenario} failed: bad 100%25 ::warning::x ## [group]y")
+    assert lines[2].startswith("Reproduce locally: python -m compatibility.runner --integration")
+    assert len(lines) == 3
+
+
 def test_plain_and_encoded_credentials_are_redacted():
     secret = "synthetic-fixture!"
     value = f"{secret} synthetic-fixture%21 protocol://user:another-fixture@host"

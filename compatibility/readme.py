@@ -29,7 +29,9 @@ from compatibility.results import (
     RunKey,
     append_result,
     dashboard_rows,
+    diagnostic_line,
     read_result,
+    reproduce_command,
     result_key,
     validate_incoming_result,
 )
@@ -407,6 +409,40 @@ def markdown_cell(value: str) -> str:
     return re.sub(r"([\\`*_{}\[\]()|])", r"\\\1", escaped)
 
 
+def attention(rows: list[dict[str, Any]]) -> list[str]:
+    """List why each non-green profile needs attention and how to rerun it locally."""
+    lines = []
+    for row in rows:
+        if row["state"] == "Working" and row["latest_attempt_state"] == "Working":
+            continue
+        state = row["state"]
+        if row["latest_attempt_state"] != state:
+            state += f", latest attempt {row['latest_attempt_state']}"
+        profile = (
+            f"{row['integration_label']} {row['upstream_version']} "
+            f"on {row['documentdb_release_tag']}"
+        )
+        lines.append(f"- **{markdown_cell(profile)}**: {markdown_cell(state)}")
+        for failure in row["failures"]:
+            lines.append(
+                f"  - `{failure['id']}` {failure['outcome']}: {markdown_cell(failure['line'])}"
+            )
+        if not row["failures"]:
+            if row["error"]:
+                reason = "Did not complete: " + diagnostic_line(row["error"])
+            elif row["last_attempt"] is None:
+                reason = "No result has been recorded yet."
+            else:
+                reason = "Evidence is stale; rerun to refresh it."
+            lines.append(f"  - {markdown_cell(reason)}")
+        command = reproduce_command(
+            row["integration"], row["upstream_version"], row["documentdb_version"]
+        )
+        if re.fullmatch(r"[A-Za-z0-9 ._/-]+", command):
+            lines.append(f"  - Reproduce: `{command}`")
+    return lines
+
+
 def markdown(view: dict[str, Any]) -> str:
     lines = ["# Compatibility status", ""]
     lines += [
@@ -427,7 +463,8 @@ def markdown(view: dict[str, Any]) -> str:
             lines.append("")
     else:
         lines += ["**No completed compatibility workflow has been published.**", ""]
-    for integration, rows in groupby(view["integrations"], key=lambda row: row["integration"]):
+    for integration, group in groupby(view["integrations"], key=lambda row: row["integration"]):
+        rows = list(group)
         label = integration_label(integration)
         if label != integration:
             lines += [f'<a name="{html.escape(integration)}"></a>', ""]
@@ -449,10 +486,15 @@ def markdown(view: dict[str, Any]) -> str:
                 utc(row["last_attempt"]),
             ]
             details = f"[Run]({row['run_url']})" if row["run_url"] else "No run"
+            if row["result_id"]:
+                details += f" · [Result](../results/{row['result_id']}.json)"
             lines.append(
                 "| " + " | ".join(markdown_cell(field) for field in fields) + f" | {details} |"
             )
         lines.append("")
+        problems = attention(rows)
+        if problems:
+            lines += ["Needs attention:", "", *problems, ""]
     lines += [
         "Timestamps describe executions, not dashboard refreshes. Intentional-failure "
         "demonstrations are excluded. Freshness follows the registry and execution-input digests.",

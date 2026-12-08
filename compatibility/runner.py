@@ -32,8 +32,10 @@ from compatibility.contracts import (
     ROOT,
     compatibility_state,
     default_documentdb_version,
+    documentdb_release_tag,
     expected_tests,
     integration_id,
+    integration_label,
     read_registry,
     suite_digest,
     suite_files,
@@ -42,6 +44,7 @@ from compatibility.contracts import (
     version_allowed,
 )
 from compatibility.npm import prepare_node_client, read_npm_bundle, validate_npm_bundle
+from compatibility.results import diagnostic_line, reproduce_command
 
 LABEL = "org.documentdb.compatibility.run"
 MAX_COMMAND_OUTPUT = 4 * 1024 * 1024
@@ -543,7 +546,40 @@ def main() -> int:
         return 2
     state = compatibility_state(result)
     print(f"{state}: {args.output}")
+    report_problems(result, state)
     return 0 if state == "Working" and not result["execution_error"] else 1
+
+
+def annotation(value: str, *, data: bool = True) -> str:
+    """Escape text for a GitHub workflow command so client output cannot inject commands."""
+    value = value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return value if data else value.replace(":", "%3A").replace(",", "%2C")
+
+
+def report_problems(result: dict[str, Any], state: str) -> None:
+    """Name each non-passing scenario in the job log instead of only the result path."""
+    problems = [
+        (test["id"], test["outcome"], diagnostic_line(test["message"]))
+        for test in result["tests"]
+        if test["outcome"] in ("failed", "error")
+    ]
+    if result["execution_error"]:
+        problems.insert(0, ("execution", "error", diagnostic_line(result["execution_error"])))
+    title = (
+        f"{integration_label(result['integration'])} {result['upstream']['version']} on "
+        f"DocumentDB {documentdb_release_tag(result['documentdb']['version'])}"
+    )
+    for name, outcome, line in problems:
+        # Client text is untrusted; keep it inert even if it contains a legacy command marker.
+        text = f"{name} {outcome}: {line}".replace("##[", "## [")
+        print(f"  {text}")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::error title={annotation(title, data=False)}::{annotation(text)}")
+    if state != "Working" or result["execution_error"]:
+        command = reproduce_command(
+            result["integration"], result["upstream"]["version"], result["documentdb"]["version"]
+        )
+        print(f"Reproduce locally: {command}")
 
 
 if __name__ == "__main__":

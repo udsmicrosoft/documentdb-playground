@@ -339,7 +339,8 @@ def test_report_cli_fails_without_letting_diagnostics_inject_summary_rows(
     tmp_path, monkeypatch, selection, runs, records
 ):
     records[selection["integration"]]["tests"][0].update(
-        outcome="failed", message="<script>bad</script>\n| Working | [click](https://example.com)\r"
+        outcome="failed",
+        message="<script>bad</script> | Working | [click](https://example.com)\r\nhidden detail",
     )
     incoming = write_records(tmp_path / "incoming", records)
     output = tmp_path / "report"
@@ -357,3 +358,8 @@ def test_report_cli_fails_without_letting_diagnostics_inject_summary_rows(
     assert "<script>" not in summary and "&lt;script&gt;" in summary
     assert "\\| Working \\|" in summary and "\\[click\\]\\(https://example.com\\)" in summary
     assert len([line for line in summary.splitlines() if line.startswith("|")]) == len(runs) + 2
+    failed = records[selection["integration"]]["tests"][0]["id"]
+    assert "### Needs attention" in summary and f"`{failed}` failed" in summary
+    assert (
+        "hidden detail" not in summary and "Reproduce: `python -m compatibility.runner" in summary
+    )

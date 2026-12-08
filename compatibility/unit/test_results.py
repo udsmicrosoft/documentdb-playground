@@ -10,13 +10,46 @@ from datetime import timedelta
 import pytest
 
 from compatibility.contracts import DEMONSTRATION_TEST, timestamp
-from compatibility.results import append_result, dashboard_rows, read_result
+from compatibility.results import append_result, dashboard_rows, diagnostic_line, read_result
 
 pytestmark = pytest.mark.unit
 
 
 def row_for(rows, record):
     return next(row for row in rows if any(r["id"] == record["id"] for r in row["history"]))
+
+
+@pytest.mark.parametrize(
+    ("message", "line"),
+    [
+        (
+            "compatibility/integrations/pymongo/test_pymongo.py:9: in test_aggregate\n"
+            "    assert documents == []\nE   AssertionError: assert [1] == []\nE   more",
+            "AssertionError: assert [1] == []",
+        ),
+        (
+            "java.lang.AssertionError: Expected 2 but was 1\n\tat Profile.equal(profile.java:9)",
+            "java.lang.AssertionError: Expected 2 but was 1",
+        ),
+        ("\nAssertionError [ERR_ASSERTION]: Expected values\n    at test (x.cjs:1:1)", None),
+    ],
+)
+def test_diagnostic_line_names_the_assertion_rather_than_the_traceback(message, line):
+    assert diagnostic_line(message) == (line or "AssertionError [ERR_ASSERTION]: Expected values")
+
+
+def test_rows_name_every_failed_scenario_of_the_latest_attempt(record, registry):
+    for test, outcome in zip(record["tests"][:2], ["failed", "error"]):
+        test.update(outcome=outcome, message=f"E   {outcome} detail\nmore")
+    row = next(
+        row
+        for row in dashboard_rows([record], registry, timestamp(record["finished_at"]))
+        if row["result_id"] == record["id"]
+    )
+    assert row["failures"] == [
+        {"id": test["id"], "outcome": test["outcome"], "line": f"{test['outcome']} detail"}
+        for test in record["tests"][:2]
+    ]
 
 
 def test_append_is_idempotent(tmp_path, record):

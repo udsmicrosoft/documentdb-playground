@@ -200,6 +200,13 @@ def test_newer_workflow_attempt_outranks_later_test_start(
     assert (row["state"], row["latest_attempt_state"]) == expected
     assert row["run_url"] == newer["run_url"] and view["latest_workflow"]["run_id"] == 43
     assert f"pymongo: {expected[1]}" in readme.badge_svg(view, "pymongo")
+    details = readme.markdown(view)
+    assert "Needs attention:" in details and "Reproduce: `python -m compatibility.runner" in details
+    if evidence == "failed":
+        assert f"`{failed['tests'][0]['id']}` failed" in details
+        assert f"[Result](../results/{failed['id']}.json)" in details
+    else:
+        assert "Did not complete: No validated profile result" in details
 
 
 def test_failure_before_a_report_exists_is_visible(tmp_path, registry, attempt):
