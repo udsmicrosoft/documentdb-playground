@@ -468,7 +468,10 @@ the source workflow runs and their detailed report artifacts. The publisher gene
 full status card in `site/status.svg` from the shared status snapshot.
 
 Badges summarize the integration's published version and profile rows, using
-Failing before Not tested, Stale, and Working. A missing latest result prevents a
+Failing before Not tested, Stale, and Working. Each badge names the client version
+that decides its state: the registry default version, or another version when that
+version is why the badge is not green (for example, a failing newly watched release).
+A missing latest result prevents a
 green badge even when an earlier pass remains available in the details. A workflow
 that fails before its profile selection is known also prevents a green badge.
 Freshness and intentional-failure exclusion follow the same rules as the details.

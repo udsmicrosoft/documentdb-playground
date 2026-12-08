@@ -199,7 +199,7 @@ def test_concurrent_newer_failure_survives_a_retry_of_an_older_success(
         == "Failing"
     )
     assert (
-        "pymongo: Failing"
+        f"pymongo {record['upstream']['version']}: Failing"
         in git(origin, "show", "compatibility-data:site/badges/pymongo.svg").stdout
     )
     assert not list(tmp_path.glob("compat-dashboard.*"))

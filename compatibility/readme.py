@@ -18,6 +18,8 @@ from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree
 
+from packaging.version import Version
+
 from compatibility.contracts import (
     integration_label,
     read_registry,
@@ -568,9 +570,8 @@ def svg(view: dict[str, Any]) -> str:
     return ElementTree.tostring(root, encoding="unicode") + "\n"
 
 
-def badge_svg(view: dict[str, Any], integration: str) -> str:
+def badge_svg(view: dict[str, Any], integration: str, default_version: str | None) -> str:
     rows = [row for row in view["integrations"] if row["integration"] == integration]
-    label = integration_label(integration)
     states = {row["state"] for row in rows}
     latest = view["latest_workflow"]
     unknown_selection = latest and latest["errors"] and not latest["profiles"]
@@ -583,6 +584,18 @@ def badge_svg(view: dict[str, Any], integration: str) -> str:
     state = next(
         value for value in ("Failing", "Not tested", "Stale", "Working") if value in states
     )
+    # Name the client version that decides the state: the reviewed default unless
+    # another version, such as a newly watched release, is why the badge is not green.
+    deciding = {
+        row["upstream_version"]
+        for row in rows
+        if row["state"] == state
+        or (state == "Not tested" and row["latest_attempt_state"] == "Not tested")
+    }
+    candidates = deciding or {row["upstream_version"] for row in rows}
+    if default_version is not None and (not deciding or default_version in deciding):
+        candidates = {default_version}
+    label = " ".join([integration_label(integration), *sorted(candidates, key=Version)[-1:]])
     left_width = 20 + 7 * len(label)
     right_width = 20 + 7 * len(state)
     width = left_width + right_width
@@ -644,10 +657,15 @@ def badge_svg(view: dict[str, Any], integration: str) -> str:
 
 
 def render(data: Path, site: Path, repository: str, *, now: datetime | None = None) -> None:
-    view = snapshot(data, read_registry(), repository, now or datetime.now(timezone.utc))
+    registry = read_registry()
+    view = snapshot(data, registry, repository, now or datetime.now(timezone.utc))
     write_text(site / "status.svg", svg(view))
     for integration in sorted({row["integration"] for row in view["integrations"]}):
-        write_text(site / "badges" / f"{integration}.svg", badge_svg(view, integration))
+        spec = registry["integrations"].get(integration, {})
+        write_text(
+            site / "badges" / f"{integration}.svg",
+            badge_svg(view, integration, spec.get("default_version")),
+        )
     write_text(site / "README.md", markdown(view))
     write_object(site / "status.json", view)
 
