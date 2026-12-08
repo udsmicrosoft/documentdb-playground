@@ -20,6 +20,8 @@ from packaging.version import Version
 ROOT = Path(__file__).resolve().parent.parent
 DEMONSTRATION_TEST = "test_failure_demonstration"
 RUNTIME_PREFIXES = {"python": "3.12.", "nodejs": "24."}
+INTEGRATION_LABELS = {"nodejs": "mongodb-node"}
+INTEGRATION_IDS = {label: identifier for identifier, label in INTEGRATION_LABELS.items()}
 MAX_NPM_BUNDLE_BYTES = 64 * 1024
 PYTHON_PLATFORMS = (
     "manylinux_2_28_x86_64",
@@ -100,9 +102,23 @@ def read_registry(
     return dict(registry)
 
 
+def integration_label(identifier: str) -> str:
+    return INTEGRATION_LABELS.get(identifier, identifier)
+
+
+def integration_id(name: str) -> str:
+    return INTEGRATION_IDS.get(name, name)
+
+
 def default_documentdb_version(registry: dict[str, Any]) -> str:
     """Return the newest reviewed DocumentDB release using version ordering."""
     return str(max(registry["documentdb"], key=Version))
+
+
+def documentdb_release_tag(version: str) -> str:
+    """Convert a validated DocumentDB version key to its public OSS release tag."""
+    major, minor, patch = version.split(".")
+    return f"v{major}.{minor}-{patch}"
 
 
 def timestamp(value: str) -> datetime:

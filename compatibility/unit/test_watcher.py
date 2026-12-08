@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from compatibility import npm, watcher
-from compatibility.contracts import npm_bundle_digest
+from compatibility.contracts import default_documentdb_version, npm_bundle_digest
 from compatibility.watcher_state import GitHub, GitLedger, RequestError
 
 pytestmark = pytest.mark.unit
@@ -89,6 +89,14 @@ class MemoryLedger(GitLedger):
     def save(self):
         self.validate()
         self.api.persisted = deepcopy(self.state)
+
+
+@pytest.fixture
+def registry(registry):
+    """Keep ledger and dispatch counts scoped to a single reviewed database release."""
+    release = default_documentdb_version(registry)
+    registry["documentdb"] = {release: registry["documentdb"][release]}
+    return registry
 
 
 @pytest.fixture
@@ -316,6 +324,8 @@ def test_npm_dispatch_transfers_only_the_recorded_bundle(
 ):
     identifier, entry = detect(npm_ledger, registry, context)
     assert watcher.dispatch(npm_ledger, registry, context)
+    assert entry["integration"] == "nodejs"
+    assert npm_ledger.api.dispatches[0]["inputs"]["integration"] == "mongodb-node"
     serve(monkeypatch, npm_ledger, context)
     run = {key: entry[key] for key in PROFILE}
     nonce = entry["attempts"][-1]["id"]

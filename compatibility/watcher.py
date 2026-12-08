@@ -27,6 +27,7 @@ from compatibility.contracts import (
     PYTHON_PLATFORMS,
     ROOT,
     canonical_bytes,
+    integration_label,
     json_digest,
     npm_bundle_digest,
     read_registry,
@@ -620,7 +621,7 @@ def dispatch(ledger: GitLedger, registry: dict[str, Any], context: Context) -> b
                 {
                     "ref": context.branch,
                     "inputs": {
-                        "integration": entry["integration"],
+                        "integration": integration_label(entry["integration"]),
                         "version": entry["version"],
                         "documentdb_version": entry["documentdb_version"],
                         "detection_id": identifier,

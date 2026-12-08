@@ -85,6 +85,17 @@ def selected_row(view, record):
     )
 
 
+def badge(view, registry, integration="pymongo"):
+    return readme.badge_svg(
+        view, integration, registry["integrations"][integration]["default_version"]
+    )
+
+
+def default_label(registry, integration="pymongo"):
+    spec = registry["integrations"][integration]
+    return f"{readme.integration_label(integration)} {spec['default_version']}"
+
+
 def test_empty_dashboard_is_not_tested_and_has_no_execution_timestamp(tmp_path, registry):
     view = readme.snapshot(tmp_path, registry, REPOSITORY, datetime.now(timezone.utc))
     assert view["latest_workflow"] is None and view["preview"]
@@ -93,7 +104,18 @@ def test_empty_dashboard_is_not_tested_and_has_no_execution_timestamp(tmp_path, 
     )
     assert "No completed compatibility workflow" in readme.markdown(view)
     assert "Not tested" in "".join(ElementTree.fromstring(readme.svg(view)).itertext())
-    assert "pymongo: Not tested" in readme.badge_svg(view, "pymongo")
+    assert f"{default_label(registry)}: Not tested" in badge(view, registry)
+
+
+def test_node_driver_badge_links_to_the_readme_label(tmp_path, registry):
+    readme.render(tmp_path, tmp_path / "site", REPOSITORY)
+    source = (ROOT / "README.md").read_text()
+    assert "badges/nodejs.svg)](/../compatibility-data/site/README.md#mongodb-node)" in source
+    rendered = (tmp_path / "site/badges/nodejs.svg").read_text()
+    assert f"{default_label(registry, 'nodejs')}: Not tested" in rendered
+    details = (tmp_path / "site/README.md").read_text()
+    assert "## mongodb-node\n" in details and '<a name="nodejs"></a>' in details
+    assert ">mongodb-node</text>" in (tmp_path / "site/status.svg").read_text()
 
 
 def test_real_profile_evidence_drives_svg_json_and_accessible_details(
@@ -111,14 +133,18 @@ def test_real_profile_evidence_drives_svg_json_and_accessible_details(
     assert row["passed"] == row["expected"] == len(published_record["expected_tests"])
     text = "".join(ElementTree.fromstring((data / "site/status.svg").read_text()).itertext())
     assert readme.utc(published_record["finished_at"]) in text
+    assert "v0.117-0" in text and "v1.2-0" in text
     assert "FORK PREVIEW" not in text
     assert "Scoped scenario evidence" not in text
-    badge = ElementTree.fromstring((data / "site/badges/pymongo.svg").read_text())
-    assert badge.find("{http://www.w3.org/2000/svg}title").text == "pymongo: Working"
-    assert readme.utc(published_record["finished_at"]) in "".join(badge.itertext())
+    rendered = ElementTree.fromstring((data / "site/badges/pymongo.svg").read_text())
+    assert rendered.find("{http://www.w3.org/2000/svg}title").text == (
+        f"{default_label(registry)}: Not tested"
+    )
+    assert readme.utc(published_record["finished_at"]) in "".join(rendered.itertext())
     details = (data / "site/README.md").read_text()
     assert published_record["run_url"] in details and "Working" in details
     assert "## pymongo\n" in details
+    assert " / v0.117-0 |" in details and " / v1.2-0 |" in details
     assert published_record["profile"] in details
     assert "Fork preview" not in details
     assert "Results apply only" not in details
@@ -160,7 +186,7 @@ def test_missing_latest_artifact_does_not_inherit_an_earlier_pass(
     assert row["conclusive_at"] == published_record["finished_at"]
     assert row["run_url"] == later["run_url"] and view["latest_workflow"]["errors"]
     assert view["latest_workflow"]["conclusion"] == "failure"
-    assert "pymongo: Not tested" in readme.badge_svg(view, "pymongo")
+    assert f"{default_label(registry)}: Not tested" in badge(view, registry)
 
 
 @pytest.mark.parametrize("evidence", ["missing", "failed"])
@@ -186,7 +212,7 @@ def test_newer_workflow_attempt_outranks_later_test_start(
     expected = ("Working", "Not tested") if evidence == "missing" else ("Failing", "Failing")
     assert (row["state"], row["latest_attempt_state"]) == expected
     assert row["run_url"] == newer["run_url"] and view["latest_workflow"]["run_id"] == 43
-    assert f"pymongo: {expected[1]}" in readme.badge_svg(view, "pymongo")
+    assert f"{default_label(registry)}: {expected[1]}" in badge(view, registry)
 
 
 def test_failure_before_a_report_exists_is_visible(tmp_path, registry, attempt):
@@ -225,13 +251,16 @@ def test_unknown_failed_selection_does_not_leave_an_earlier_badge_green(
     )
     view = readme.snapshot(tmp_path, registry, REPOSITORY, datetime.now(timezone.utc))
     assert selected_row(view, published_record)["state"] == "Working"
-    assert "pymongo: Not tested" in readme.badge_svg(view, "pymongo")
+    assert f"{default_label(registry)}: Not tested" in badge(view, registry)
 
 
 def test_badge_does_not_hide_another_versions_failure(
     tmp_path, registry, published_record, other_version
 ):
     append_result(tmp_path / "results", published_record)
+    view = readme.snapshot(tmp_path, registry, REPOSITORY, datetime.now(timezone.utc))
+    title = ElementTree.fromstring(badge(view, registry)).find("{http://www.w3.org/2000/svg}title")
+    assert title.text == f"{default_label(registry)}: Not tested"
     failing = deepcopy(published_record)
     failing["id"] = "b" * 32
     failing["upstream"]["version"] = other_version
@@ -240,10 +269,12 @@ def test_badge_does_not_hide_another_versions_failure(
     append_result(tmp_path / "results", failing)
     view = readme.snapshot(tmp_path, registry, REPOSITORY, datetime.now(timezone.utc))
     assert selected_row(view, published_record)["state"] == "Working"
-    badge = ElementTree.fromstring(readme.badge_svg(view, "pymongo"))
-    assert badge.find("{http://www.w3.org/2000/svg}title").text == "pymongo: Failing"
+    rendered = ElementTree.fromstring(badge(view, registry))
+    assert rendered.find("{http://www.w3.org/2000/svg}title").text == (
+        f"pymongo {other_version}: Failing"
+    )
     assert readme.COLORS["Failing"] in [
-        node.get("fill") for node in badge.iter("{http://www.w3.org/2000/svg}rect")
+        node.get("fill") for node in rendered.iter("{http://www.w3.org/2000/svg}rect")
     ]
 
 
@@ -270,6 +301,8 @@ def test_republication_can_recover_missing_artifacts_without_rewriting_run_ident
 def test_refresh_ages_evidence_without_inventing_a_new_execution(
     tmp_path, registry, published_record, attempt
 ):
+    version = published_record["documentdb"]["version"]
+    registry["documentdb"] = {version: registry["documentdb"][version]}
     append_result(tmp_path / "results", published_record)
     readme.save_attempt(tmp_path, attempt, REPOSITORY)
     original = (tmp_path / f"results/{published_record['id']}.json").read_bytes()
@@ -283,7 +316,7 @@ def test_refresh_ages_evidence_without_inventing_a_new_execution(
     )
     assert selected_row(first, published_record)["state"] == "Working"
     assert selected_row(later, published_record)["state"] == "Stale"
-    assert "pymongo: Stale" in readme.badge_svg(later, "pymongo")
+    assert f"{default_label(registry)}: Stale" in badge(later, registry)
     assert first["latest_workflow"] == later["latest_workflow"]
     assert selected_row(first, published_record)["last_attempt"] == (
         selected_row(later, published_record)["last_attempt"]
@@ -318,9 +351,11 @@ def test_svg_and_markdown_keep_metadata_as_text(tmp_path, registry):
     assert not list(svg.iter("{http://www.w3.org/2000/svg}script"))
     assert "<script>" in "".join(svg.itertext())
     assert "[unsafe](javascript" not in readme.markdown(view)
-    badge = ElementTree.fromstring(readme.badge_svg(view, view["integrations"][0]["integration"]))
-    assert not list(badge.iter("{http://www.w3.org/2000/svg}script"))
-    assert "<script>" in "".join(badge.itertext())
+    rendered = ElementTree.fromstring(
+        readme.badge_svg(view, view["integrations"][0]["integration"], None)
+    )
+    assert not list(rendered.iter("{http://www.w3.org/2000/svg}script"))
+    assert "<script>" in "".join(rendered.itertext())
 
 
 @pytest.mark.parametrize(

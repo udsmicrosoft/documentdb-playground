@@ -10,7 +10,7 @@ on:
         options:
           - all
           - pymongo
-          - nodejs
+          - mongodb-node
           - mongoose
         default: all
         required: true
@@ -19,7 +19,7 @@ on:
         type: string
         required: false
       documentdb_version:
-        description: Reviewed DocumentDB release from compatibility/registry.yaml, or all (blank uses the newest)
+        description: Version key from compatibility/registry.yaml (e.g. 1.2.0), or all (blank uses the newest)
         type: string
         required: false
       trigger:
@@ -83,7 +83,7 @@ jobs:
           matrix=$(python -m compatibility.workflow matrix "${args[@]}")
           printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
   test:
-    name: ${{ matrix.integration }} ${{ matrix.version }} on DocumentDB ${{ matrix.documentdb_version }}
+    name: ${{ matrix.integration_label }} ${{ matrix.version }} on DocumentDB ${{ matrix.documentdb_release_tag }}
     needs: plan
     strategy:
       fail-fast: false

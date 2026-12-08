@@ -16,7 +16,7 @@ import pytest
 import yaml
 from packaging.version import Version
 
-from compatibility.contracts import ROOT, read_registry
+from compatibility.contracts import ROOT, integration_label, read_registry
 
 pytestmark = pytest.mark.unit
 WORKFLOW = ROOT / ".github/workflows/compatibility.yml"
@@ -81,7 +81,10 @@ def test_workflows_are_narrowly_triggered_and_least_privileged(workflow):
     assert set(workflow[True]) == {"workflow_dispatch", "schedule"}
     inputs = workflow[True]["workflow_dispatch"]["inputs"]
     assert "default" not in inputs["documentdb_version"]
-    assert {"all", *read_registry()["integrations"]} <= set(inputs["integration"]["options"])
+    assert set(inputs["integration"]["options"]) == {
+        "all",
+        *(integration_label(name) for name in read_registry()["integrations"]),
+    }
     assert workflow["permissions"] == {"contents": "read"}
     assert not any("permissions" in job for job in workflow["jobs"].values())
     tokens = [step.get("id") for _, step in steps(workflow) if "github.token" in str(step)]

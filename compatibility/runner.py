@@ -33,6 +33,7 @@ from compatibility.contracts import (
     compatibility_state,
     default_documentdb_version,
     expected_tests,
+    integration_id,
     read_registry,
     suite_digest,
     suite_files,
@@ -516,10 +517,11 @@ def main() -> int:
     args = parser.parse_args()
     try:
         registry = read_registry()
-        version = args.version or registry["integrations"][args.integration]["default_version"]
+        integration = integration_id(args.integration)
+        version = args.version or registry["integrations"][integration]["default_version"]
         result = execute(
             registry,
-            args.integration,
+            integration,
             version,
             args.documentdb_version or default_documentdb_version(registry),
             args.output,

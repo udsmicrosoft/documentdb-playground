@@ -146,14 +146,19 @@ def test_cleanup_uses_only_the_invocation_label(monkeypatch):
     assert all(f"label={runner.LABEL}=" + "a" * 32 in call for call in calls)
 
 
-@pytest.mark.parametrize("integration", ["pymongo", "nodejs"])
-def test_cli_selects_the_registry_default(tmp_path, record, registry, monkeypatch, integration):
+@pytest.mark.parametrize(
+    ("name", "integration"),
+    [("pymongo", "pymongo"), ("mongodb-node", "nodejs"), ("nodejs", "nodejs")],
+)
+def test_cli_selects_the_registry_default(
+    tmp_path, record, registry, monkeypatch, name, integration
+):
     captured = []
     monkeypatch.setattr(runner, "execute", lambda *args, **kwargs: captured.append(args) or record)
     monkeypatch.setattr(
         sys,
         "argv",
-        ["runner", "--integration", integration, "--output", str(tmp_path / "result.json")],
+        ["runner", "--integration", name, "--output", str(tmp_path / "result.json")],
     )
     assert runner.main() == 0
     assert captured[0][1:4] == (

@@ -28,8 +28,8 @@
     <tbody>
     {% for row in rows %}
       <tr>
-        <td><a href="{{ row.repository }}">{{ row.integration }}</a></td>
-        <td>DocumentDB {{ row.documentdb_version }}<br>
+        <td><a href="{{ row.repository }}">{{ row.integration_label }}</a></td>
+        <td>DocumentDB {{ row.documentdb_release_tag }}<br>
           Upstream {{ row.upstream_version }}<small>{{ row.profile }}</small>
           <p>{{ row.passed }} / {{ row.expected }} scenarios passed in the displayed result.</p>
           <details><summary>Coverage</summary><ul>

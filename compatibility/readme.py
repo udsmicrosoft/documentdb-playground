@@ -18,7 +18,15 @@ from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree
 
-from compatibility.contracts import read_registry, timestamp, validate_schema, version_allowed
+from packaging.version import Version
+
+from compatibility.contracts import (
+    integration_label,
+    read_registry,
+    timestamp,
+    validate_schema,
+    version_allowed,
+)
 from compatibility.results import (
     RunKey,
     append_result,
@@ -304,7 +312,9 @@ def ingest(
     available = {result_key(result) for result in results}
     for profile in profiles:
         if profile_key(profile) not in available:
-            errors.append(f"Missing validated result for {profile['integration']}")
+            errors.append(
+                f"Missing validated result for {integration_label(profile['integration'])}"
+            )
     attempt["profiles"] = profiles
     attempt["errors"] = [message[:1000] for message in errors]
     save_attempt(data, attempt, repository)
@@ -420,8 +430,11 @@ def markdown(view: dict[str, Any]) -> str:
     else:
         lines += ["**No completed compatibility workflow has been published.**", ""]
     for integration, rows in groupby(view["integrations"], key=lambda row: row["integration"]):
+        label = integration_label(integration)
+        if label != integration:
+            lines += [f'<a name="{html.escape(integration)}"></a>', ""]
         lines += [
-            f"## {markdown_cell(integration)}",
+            f"## {markdown_cell(label)}",
             "",
             "| Client / DocumentDB | Profile | Evidence | Verified cases | Last conclusive | "
             "Latest attempt | Attempted at | Details |",
@@ -429,7 +442,7 @@ def markdown(view: dict[str, Any]) -> str:
         ]
         for row in rows:
             fields = [
-                f"{row['upstream_version']} / {row['documentdb_version']}",
+                f"{row['upstream_version']} / {row['documentdb_release_tag']}",
                 row["profile"],
                 row["state"],
                 f"{row['passed']}/{row['expected']}",
@@ -536,10 +549,10 @@ def svg(view: dict[str, Any]) -> str:
                 "fill": "#f2f4f7" if index % 2 == 0 else "#ffffff",
             },
         )
-        text(24, top + 25, row["integration"], 18)
+        text(24, top + 25, row["integration_label"], 18)
         text(24, top + 49, row["profile"], 11, "#475467")
         text(255, top + 25, row["upstream_version"])
-        text(350, top + 25, row["documentdb_version"])
+        text(350, top + 25, row["documentdb_release_tag"])
         text(470, top + 25, row["state"], 17, COLORS[row["state"]])
         text(470, top + 49, "Conclusive:", 10, "#475467")
         text(470, top + 66, utc(row["conclusive_at"]), 10, "#475467")
@@ -557,7 +570,7 @@ def svg(view: dict[str, Any]) -> str:
     return ElementTree.tostring(root, encoding="unicode") + "\n"
 
 
-def badge_svg(view: dict[str, Any], integration: str) -> str:
+def badge_svg(view: dict[str, Any], integration: str, default_version: str | None) -> str:
     rows = [row for row in view["integrations"] if row["integration"] == integration]
     states = {row["state"] for row in rows}
     latest = view["latest_workflow"]
@@ -571,7 +584,19 @@ def badge_svg(view: dict[str, Any], integration: str) -> str:
     state = next(
         value for value in ("Failing", "Not tested", "Stale", "Working") if value in states
     )
-    left_width = 20 + 7 * len(integration)
+    # Name the client version that decides the state: the reviewed default unless
+    # another version, such as a newly watched release, is why the badge is not green.
+    deciding = {
+        row["upstream_version"]
+        for row in rows
+        if row["state"] == state
+        or (state == "Not tested" and row["latest_attempt_state"] == "Not tested")
+    }
+    candidates = deciding or {row["upstream_version"] for row in rows}
+    if default_version is not None and (not deciding or default_version in deciding):
+        candidates = {default_version}
+    label = " ".join([integration_label(integration), *sorted(candidates, key=Version)[-1:]])
+    left_width = 20 + 7 * len(label)
     right_width = 20 + 7 * len(state)
     width = left_width + right_width
     root = ElementTree.Element(
@@ -585,9 +610,9 @@ def badge_svg(view: dict[str, Any], integration: str) -> str:
             "aria-labelledby": "title description",
         },
     )
-    ElementTree.SubElement(root, "title", {"id": "title"}).text = f"{integration}: {state}"
+    ElementTree.SubElement(root, "title", {"id": "title"}).text = f"{label}: {state}"
     details = [
-        f"Client {row['upstream_version']}, DocumentDB {row['documentdb_version']}, "
+        f"Client {row['upstream_version']}, DocumentDB {row['documentdb_release_tag']}, "
         f"profile {row['profile']}: {row['state']}. "
         f"Latest attempt: {row['latest_attempt_state']} at {utc(row['last_attempt'])}."
         for row in rows
@@ -611,7 +636,7 @@ def badge_svg(view: dict[str, Any], integration: str) -> str:
         {"x": str(left_width), "width": str(right_width), "height": "24", "fill": COLORS[state]},
     )
     for x, value in (
-        (left_width / 2, integration),
+        (left_width / 2, label),
         (left_width + right_width / 2, state),
     ):
         ElementTree.SubElement(
@@ -632,10 +657,15 @@ def badge_svg(view: dict[str, Any], integration: str) -> str:
 
 
 def render(data: Path, site: Path, repository: str, *, now: datetime | None = None) -> None:
-    view = snapshot(data, read_registry(), repository, now or datetime.now(timezone.utc))
+    registry = read_registry()
+    view = snapshot(data, registry, repository, now or datetime.now(timezone.utc))
     write_text(site / "status.svg", svg(view))
     for integration in sorted({row["integration"] for row in view["integrations"]}):
-        write_text(site / "badges" / f"{integration}.svg", badge_svg(view, integration))
+        spec = registry["integrations"].get(integration, {})
+        write_text(
+            site / "badges" / f"{integration}.svg",
+            badge_svg(view, integration, spec.get("default_version")),
+        )
     write_text(site / "README.md", markdown(view))
     write_object(site / "status.json", view)
 

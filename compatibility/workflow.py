@@ -15,7 +15,14 @@ from typing import Any
 import yaml
 from packaging.version import Version
 
-from compatibility.contracts import default_documentdb_version, read_registry, version_allowed
+from compatibility.contracts import (
+    default_documentdb_version,
+    documentdb_release_tag,
+    integration_id,
+    integration_label,
+    read_registry,
+    version_allowed,
+)
 from compatibility.publish import render
 from compatibility.readme import markdown_cell
 from compatibility.results import (
@@ -83,10 +90,11 @@ def select_runs(
             raise ValueError("A version override requires a single integration, not all")
         names = [name for name, spec in registry["integrations"].items() if spec["enabled"]]
     else:
-        spec = registry["integrations"].get(integration)
+        name = integration_id(integration)
+        spec = registry["integrations"].get(name)
         if spec is None or not spec["enabled"]:
             raise ValueError("Unknown or disabled integration")
-        names = [integration]
+        names = [name]
     if not names:
         raise ValueError("No enabled integrations were selected")
     runs: list[dict[str, Any]] = []
@@ -94,7 +102,9 @@ def select_runs(
         spec = registry["integrations"][name]
         selected = version or spec["default_version"]
         if not version_allowed(spec, selected, upstream=trigger == "upstream_release"):
-            raise ValueError(f"Requested version is outside the policy for {name}")
+            raise ValueError(
+                f"Requested version is outside the policy for {integration_label(name)}"
+            )
         runs.extend(
             {
                 "integration": name,
@@ -208,8 +218,8 @@ def collect_report(
     ]
     for row in rows:
         cells = [
-            row["integration"],
-            row["documentdb_version"],
+            row["integration_label"],
+            row["documentdb_release_tag"],
             row["upstream_version"],
             row["profile"],
             row["trigger"] or "None",
@@ -284,6 +294,9 @@ def main() -> int:
                 prepared = validate_dispatch(registry, runs, args.detection_id, args.dispatch_id)
                 runs[0].update(detection_id=args.detection_id, **prepared)
         if args.command == "matrix":
+            for run in runs:
+                run["integration_label"] = integration_label(run["integration"])
+                run["documentdb_release_tag"] = documentdb_release_tag(run["documentdb_version"])
             print(json.dumps({"include": runs}, separators=(",", ":")))
             return 0
         npm_release = (

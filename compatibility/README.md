@@ -19,8 +19,10 @@ and scenario suites. These definitions identify the package, runtime, and databa
 combination for a run, not the newest upstream releases. Database and client base
 images are pinned by digest.
 
-Runs target the newest reviewed DocumentDB release by default.
-`--documentdb-version` selects another release listed in the registry.
+Runs target the newest reviewed DocumentDB release by default. Workflow job
+names and dashboards show the public OSS release tag (for example, `v1.2-0`).
+To select that release with `--documentdb-version` or the workflow input, use
+its numeric registry key (`1.2.0`).
 
 Version overrides must match the integration's registry policy and have eligible
 artifacts for its runtime. PyMongo versions use three numeric components, such as
@@ -113,8 +115,8 @@ python -m compatibility.runner --integration pymongo \
   --output compatibility/.test-results/pymongo-001/result.json
 python -m compatibility.runner --integration pymongo --version 4.9.0 \
   --output compatibility/.test-results/pymongo-4.9.0/result.json
-python -m compatibility.runner --integration nodejs \
-  --output compatibility/.test-results/nodejs-001/result.json
+python -m compatibility.runner --integration mongodb-node \
+  --output compatibility/.test-results/mongodb-node-001/result.json
 python -m compatibility.runner --integration mongoose \
   --output compatibility/.test-results/mongoose-001/result.json
 ```
@@ -145,8 +147,8 @@ To verify the nonpassing path:
 ```bash
 python -m compatibility.runner --integration pymongo --demonstration \
   --output compatibility/.test-results/pymongo-demo-001/result.json
-python -m compatibility.runner --integration nodejs --demonstration \
-  --output compatibility/.test-results/nodejs-demo-001/result.json
+python -m compatibility.runner --integration mongodb-node --demonstration \
+  --output compatibility/.test-results/mongodb-node-demo-001/result.json
 python -m compatibility.runner --integration mongoose --demonstration \
   --output compatibility/.test-results/mongoose-demo-001/result.json
 ```
@@ -466,7 +468,10 @@ the source workflow runs and their detailed report artifacts. The publisher gene
 full status card in `site/status.svg` from the shared status snapshot.
 
 Badges summarize the integration's published version and profile rows, using
-Failing before Not tested, Stale, and Working. A missing latest result prevents a
+Failing before Not tested, Stale, and Working. Each badge names the client version
+that decides its state: the registry default version, or another version when that
+version is why the badge is not green (for example, a failing newly watched release).
+A missing latest result prevents a
 green badge even when an earlier pass remains available in the details. A workflow
 that fails before its profile selection is known also prevents a green badge.
 Freshness and intentional-failure exclusion follow the same rules as the details.
@@ -506,8 +511,10 @@ to actual runs, never to rendering or refresh time.
 ## Extend and maintain
 
 When adding an integration, include its badge in the root README. Use
-`/../compatibility-data/site/badges/<integration>.svg` for the image and
-`/../compatibility-data/site/README.md#<integration>` for the details link.
+the integration ID for the badge image path and its display label for the
+details anchor. For example, `mongodb-node` uses `site/badges/nodejs.svg` and
+`site/README.md#mongodb-node` on the `compatibility-data` branch because
+results and watcher records retain the `nodejs` ID.
 
 Add a reviewed adapter directory, pinned image and package requirements, normal
 and deliberate-failure suites, and a registry entry naming every required

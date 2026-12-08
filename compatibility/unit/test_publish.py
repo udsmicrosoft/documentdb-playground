@@ -35,6 +35,7 @@ def test_issue_links_prefill_fields_defined_by_the_issue_form(record, registry):
     rows = dashboard_rows([record], registry, timestamp(record["finished_at"]), "owner/repo")
     fields = parse_qs(urlparse(next(row for row in rows if row["history"])["issue_url"]).query)
     assert fields["upstream_version"] == [record["upstream"]["version"]]
+    assert fields["documentdb_version"] == ["v0.117-0"]
     form = yaml.safe_load((ROOT / ".github/ISSUE_TEMPLATE" / fields["template"][0]).read_text())
     assert fields.keys() - {"template", "title"} <= {item.get("id") for item in form["body"]}
 
