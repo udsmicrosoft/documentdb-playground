@@ -32,21 +32,28 @@
           "repository": {"type": "string", "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
           "owner": {"type": "string", "pattern": "^@[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
           "enabled": {"type": "boolean"},
-          "runtime": {"enum": ["python", "nodejs"]},
+          "runtime": {"enum": ["python", "nodejs", "java"]},
           "package": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,39}$"},
+          "maven_group": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$", "maxLength": 60},
           "default_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
           "version_pattern": {"type": "string", "minLength": 1, "maxLength": 100},
           "watch_version_pattern": {"type": "string", "minLength": 1, "maxLength": 100},
           "profile": {"type": "string", "pattern": "^[a-z0-9_-]{1,80}$"},
-          "test_file": {"type": "string", "pattern": "^compatibility/integrations/[a-z0-9_]+/test_[a-z0-9_]+\\.(?:py|cjs)$"},
-          "demonstration_file": {"type": "string", "pattern": "^compatibility/integrations/[a-z0-9_]+/test_[a-z0-9_]+\\.(?:py|cjs)$"},
+          "test_file": {"type": "string", "pattern": "^compatibility/integrations/[a-z0-9_]+/test_[a-z0-9_]+\\.(?:py|cjs|java)$"},
+          "demonstration_file": {"type": "string", "pattern": "^compatibility/integrations/[a-z0-9_]+/test_[a-z0-9_]+\\.(?:py|cjs|java)$"},
           "timeout_seconds": {"type": "integer", "minimum": 30, "maximum": 1800},
           "freshness_days": {"type": "integer", "minimum": 1, "maximum": 90},
           "expected_tests": {
             "type": "array", "minItems": 1, "maxItems": 100, "uniqueItems": true,
             "items": {"type": "string", "pattern": "^test_[a-z0-9_]+$"}
           }
-        }
+        },
+        "if": {"properties": {"runtime": {"const": "java"}}},
+        "then": {
+          "required": ["maven_group"],
+          "not": {"required": ["watch_version_pattern"]}
+        },
+        "else": {"not": {"required": ["maven_group"]}}
       }
     }
   }

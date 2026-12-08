@@ -30,6 +30,7 @@ from packaging.version import Version
 from compatibility.contracts import (
     PYTHON_PLATFORMS,
     ROOT,
+    artifact_name,
     compatibility_state,
     default_documentdb_version,
     expected_tests,
@@ -41,6 +42,7 @@ from compatibility.contracts import (
     validate_result,
     version_allowed,
 )
+from compatibility.maven import prepare_java_client
 from compatibility.npm import prepare_node_client, read_npm_bundle, validate_npm_bundle
 
 LABEL = "org.documentdb.compatibility.run"
@@ -235,6 +237,8 @@ def execute(
             )
     elif detection_id is not None or expected_artifact_sha256s is not None:
         raise ValueError("Watcher provenance is only supported for upstream-release execution")
+    if trigger == "upstream_release" and spec["runtime"] == "java":
+        raise ValueError("Maven release discovery is not supported")
     if trigger == "upstream_release" and spec["runtime"] == "nodejs":
         if npm_bundle is None or not re.fullmatch(
             r"[a-f0-9]{64}", expected_npm_bundle_sha256 or ""
@@ -300,6 +304,8 @@ def execute(
             context.mkdir()
             if spec["runtime"] == "python":
                 digest = prepare_client(context, spec, version, wheelhouse)
+            elif spec["runtime"] == "java":
+                digest = prepare_java_client(context, spec, version)
             else:
                 bundle = None
                 if npm_bundle is not None:
@@ -447,7 +453,8 @@ def execute(
                 Version(payload["version"]) != Version(version)
                 or payload["artifact_sha256"] != result["upstream"]["artifact_sha256"]
                 or not any(
-                    entry["name"].lower().replace("-", "_") == spec["package"].replace("-", "_")
+                    entry["name"].lower().replace("-", "_")
+                    == artifact_name(spec).lower().replace("-", "_")
                     and Version(entry["version"]) == Version(version)
                     and entry["sha256"] == result["upstream"]["artifact_sha256"]
                     for entry in payload["dependencies"]

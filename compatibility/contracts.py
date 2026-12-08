@@ -19,8 +19,9 @@ from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parent.parent
 DEMONSTRATION_TEST = "test_failure_demonstration"
-RUNTIME_PREFIXES = {"python": "3.12.", "nodejs": "24."}
-INTEGRATION_LABELS = {"nodejs": "mongodb-node"}
+RUNTIME_PREFIXES = {"python": "3.12.", "nodejs": "24.", "java": "21."}
+RUNTIME_SUFFIXES = {"python": ".py", "nodejs": ".cjs", "java": ".java"}
+INTEGRATION_LABELS = {"nodejs": "mongodb-node", "spring_data_mongodb": "spring-data-mongodb"}
 INTEGRATION_IDS = {label: identifier for identifier, label in INTEGRATION_LABELS.items()}
 MAX_NPM_BUNDLE_BYTES = 64 * 1024
 PYTHON_PLATFORMS = (
@@ -96,7 +97,7 @@ def read_registry(
                 not allowed.is_relative_to(root.resolve())
                 or test_file.parent != allowed
                 or not test_file.is_file()
-                or test_file.suffix != (".py" if integration["runtime"] == "python" else ".cjs")
+                or test_file.suffix != RUNTIME_SUFFIXES[integration["runtime"]]
             ):
                 raise ValueError(f"Invalid adapter location for {name}")
     return dict(registry)
@@ -108,6 +109,13 @@ def integration_label(identifier: str) -> str:
 
 def integration_id(name: str) -> str:
     return INTEGRATION_IDS.get(name, name)
+
+
+def artifact_name(spec: dict[str, Any]) -> str:
+    """Name the selected package as the client reports it among installed dependencies."""
+    if spec["runtime"] == "java":
+        return f"{spec['maven_group']}:{spec['package']}"
+    return str(spec["package"])
 
 
 def default_documentdb_version(registry: dict[str, Any]) -> str:
@@ -266,8 +274,18 @@ def suite_files(integration: str, root: Path = ROOT) -> list[Path]:
         root / "compatibility" / "schemas" / "result.json",
         adapter / "Dockerfile",
     ]
-    for pattern in ("*.py", "*.cjs", "package*.json", "requirements.txt"):
+    for pattern in (
+        "*.py",
+        "*.cjs",
+        "*.java",
+        "package*.json",
+        "requirements.txt",
+        "pom.xml",
+        "dependencies.lock.json",
+    ):
         files.extend(adapter.glob(pattern))
+    if any(path.suffix == ".java" for path in files):
+        files.extend(root / "compatibility" / name for name in ("client.java", "maven.py"))
     if any(path.suffix == ".cjs" for path in files):
         files.extend(root / "compatibility" / name for name in ("client.cjs", "report.cjs"))
     candidate_files = [root / "compatibility" / "schemas" / "npm-bundle.json"]
@@ -296,7 +314,9 @@ def suite_digest(integration: str, spec: dict[str, Any], root: Path = ROOT) -> s
             "demonstration_file",
             "timeout_seconds",
             "expected_tests",
+            "maven_group",
         )
+        if key in spec
     }
     digest.update(json.dumps(execution, sort_keys=True, separators=(",", ":")).encode())
     for path in suite_files(integration, root):
