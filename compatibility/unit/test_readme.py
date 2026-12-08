@@ -122,7 +122,7 @@ def test_real_profile_evidence_drives_svg_json_and_accessible_details(
     assert row["passed"] == row["expected"] == len(published_record["expected_tests"])
     text = "".join(ElementTree.fromstring((data / "site/status.svg").read_text()).itertext())
     assert readme.utc(published_record["finished_at"]) in text
-    assert "v0.117-0" in text and "v1.2-0" in text
+    assert "v1.0-0" in text and "v1.2-0" in text
     assert "FORK PREVIEW" not in text
     assert "Scoped scenario evidence" not in text
     badge = ElementTree.fromstring((data / "site/badges/pymongo.svg").read_text())
@@ -131,7 +131,7 @@ def test_real_profile_evidence_drives_svg_json_and_accessible_details(
     details = (data / "site/README.md").read_text()
     assert published_record["run_url"] in details and "Working" in details
     assert "## pymongo\n" in details
-    assert " / v0.117-0 |" in details and " / v1.2-0 |" in details
+    assert " / v1.0-0 |" in details and " / v1.2-0 |" in details
     assert published_record["profile"] in details
     assert "Fork preview" not in details
     assert "Results apply only" not in details

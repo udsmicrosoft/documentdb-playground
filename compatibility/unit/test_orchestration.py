@@ -147,7 +147,7 @@ def test_changed_releases_are_added_or_re_pinned_entries(tmp_path, registry, sel
         )
 
 
-@pytest.mark.parametrize(("release", "tag"), [("0.117.0", "v0.117-0"), ("1.2.0", "v1.2-0")])
+@pytest.mark.parametrize(("release", "tag"), [("1.0.0", "v1.0-0"), ("1.2.0", "v1.2-0")])
 def test_matrix_cli_serializes_the_selected_runs(monkeypatch, capsys, registry, release, tag):
     runs = workflow.select_runs(registry, "all", None, release)
     assert run_cli(monkeypatch, "matrix", "--documentdb-version", release) == 0
@@ -200,7 +200,7 @@ def test_upstream_matrix_uses_only_ledger_authorized_artifacts(
         "trigger": "upstream_release",
         "detection_id": "a" * 64,
         "integration_label": "pymongo",
-        "documentdb_release_tag": "v0.117-0",
+        "documentdb_release_tag": "v1.0-0",
     }
     if authorized:
         assert json.loads(captured.out)["include"] == [{**plan, "artifact_sha256s": ["c" * 64]}]
@@ -228,10 +228,10 @@ def test_combined_passes_preserve_envelopes_and_share_dashboard_data(
         assert row["passed"] == row["expected"] == len(records[integration]["expected_tests"])
     assert summary.read_text() == "Earlier step\n" + (output / "summary.md").read_text()
     assert "All selected profiles passed." in summary.read_text()
-    assert "| v0.117-0 |" in summary.read_text()
+    assert "| v1.0-0 |" in summary.read_text()
     assert "| mongodb-node |" in summary.read_text()
     page = (output / "site/index.html").read_text()
-    assert "DocumentDB v0.117-0" in page
+    assert "DocumentDB v1.0-0" in page
     assert ">mongodb-node</a>" in page
     assert "integration=mongodb-node" in rows["nodejs"]["issue_url"]
     with pytest.raises(ValueError, match="overwrite"):

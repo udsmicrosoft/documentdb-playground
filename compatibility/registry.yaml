@@ -1,9 +1,9 @@
 schema_version: 1
 documentdb:
-  "0.117.0":
-    image: ghcr.io/documentdb/documentdb/documentdb-local@sha256:d972e7145da660ad4892ce6f5c22039086ff5148dce7225f20b76af959cd2ce0
+  "1.0.0":
+    image: ghcr.io/documentdb/documentdb/documentdb-local@sha256:5c3df9c6aeb50b649fe7b296e83f59751131e4283f2e655980064d2ac7ebfdac
     postgres_major: 17
-    extension_version: "0.117-0"
+    extension_version: "1.0-0"
   "1.2.0":
     image: ghcr.io/documentdb/documentdb/documentdb-local@sha256:1d40546ccf53a0229f98a0848b7c3d6d74dc35a9fa535a1d1c8f70e3bed10d23
     postgres_major: 17
