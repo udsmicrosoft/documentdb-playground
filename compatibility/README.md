@@ -55,6 +55,33 @@ Authorized upstream runs instead use a frozen candidate manifest and lockfile
 recorded by the watcher. They do not modify the checked-in baselines or broaden
 manual version overrides.
 
+For Java, every jar comes from Maven Central and must match the size and SHA-256
+in the adapter's reviewed `dependencies.lock.json` and Central's published SHA-1.
+Downloads are bounded and refuse redirects. Maven never runs during a compatibility
+run: the client image compiles the shared `compatibility/client.java` and the
+adapter sources with `javac` against the verified jars, without network access, and
+runs them on a pinned Temurin 21 JRE. The client identifies each installed jar by
+hash against the lock and reads the selected artifact's version from its manifest.
+
+Manual Spring Data MongoDB runs accept only the locked version. To change it, edit
+the reference `pom.xml` in `compatibility/integrations/spring_data_mongodb`, then
+regenerate the lock from Maven's resolved runtime dependencies:
+
+```bash
+cd compatibility/integrations/spring_data_mongodb
+docker run --rm -v "$PWD:/work" -v /tmp:/out -w /work maven:3.9-eclipse-temurin-21 \
+  mvn -B -q dependency:list -DincludeScope=runtime -DoutputFile=/out/spring-deps.txt
+cd -
+python -m compatibility.maven lock --dependency-list /tmp/spring-deps.txt \
+  --output compatibility/integrations/spring_data_mongodb/dependencies.lock.json
+```
+
+Update the registry default and version policy, review dependency changes, and
+rerun both the normal and demonstration profiles. The MongoDB Java driver is an
+optional dependency of Spring Data MongoDB, so `pom.xml` selects it explicitly; it
+is locked and recorded as a dependency, never substituted for the Spring Data
+MongoDB version.
+
 ## Coverage
 
 The PyMongo and native Node.js profiles exercise synchronous Python and
@@ -102,6 +129,26 @@ collection creation and command buffering disabled. Every declared scenario must
 pass; there are no known-failure exemptions. Transactions, population,
 plugins, middleware, vector search, and unlisted model APIs are outside this profile.
 
+### Spring Data MongoDB coverage
+
+The Spring Data MongoDB profile runs the same model and document scenarios as
+Mongoose through `MongoTemplate` and a derived `MongoRepository`, without Spring Boot:
+
+| Area | Behavior checked |
+| --- | --- |
+| Connection | Authenticated administrative ping through `MongoTemplate.executeCommand` |
+| Creation | `insert`, `insertAll`, repository `save`, identifiers, defaults, `_class` type hints, and exact readback |
+| Reads and cursors | Repository and template `findById` with string-ID conversion, missing documents, `Criteria` filters, field projection, `Sort`, `limit`, counts, and observed `getMore` from `stream` with a cursor batch size |
+| Writes | Repository `save` of a loaded entity, `updateFirst`, `findAndModify` with `returnNew`, entity and query removal, result objects, and persisted effects |
+| Aggregation and indexes | Typed `Aggregation` output, `@Indexed` and `@CompoundIndex` definitions created through `IndexOperations`, index listing, and `DuplicateKeyException` |
+| Mapping and BSON | Conversion failure for stored values that do not match entity types, ObjectId, 64-bit integers, `BigDecimal` as Decimal128, `Instant` dates, binary values, arrays, booleans, and nested records |
+
+Each scenario uses a fresh client, template, and database; automatic index
+creation is off except in the index scenarios. Bean Validation, reactive and
+Kotlin APIs, transactions, auditing, lifecycle events, vector search, and
+unlisted APIs are outside this profile. Maven release discovery is not supported,
+so the registry entry has no `watch_version_pattern`.
+
 ## Run locally
 
 Use a Python 3.12 virtual environment or a prepared Python 3.12 tooling container,
@@ -119,6 +166,8 @@ python -m compatibility.runner --integration mongodb-node \
   --output compatibility/.test-results/mongodb-node-001/result.json
 python -m compatibility.runner --integration mongoose \
   --output compatibility/.test-results/mongoose-001/result.json
+python -m compatibility.runner --integration spring-data-mongodb \
+  --output compatibility/.test-results/spring-data-mongodb-001/result.json
 ```
 
 Each invocation requires a fresh output path and creates fresh credentials,
@@ -151,6 +200,8 @@ python -m compatibility.runner --integration mongodb-node --demonstration \
   --output compatibility/.test-results/mongodb-node-demo-001/result.json
 python -m compatibility.runner --integration mongoose --demonstration \
   --output compatibility/.test-results/mongoose-demo-001/result.json
+python -m compatibility.runner --integration spring-data-mongodb --demonstration \
+  --output compatibility/.test-results/spring-data-mongodb-demo-001/result.json
 ```
 
 This runs the normal scenarios plus one labeled intentional assertion failure

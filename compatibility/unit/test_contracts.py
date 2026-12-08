@@ -10,6 +10,7 @@ import pytest
 
 from compatibility import contracts
 from compatibility.contracts import (
+    artifact_name,
     artifact_sha256,
     compatibility_state,
     default_documentdb_version,
@@ -210,6 +211,32 @@ def test_node_result_and_scoped_dependency_names_are_valid(record, registry, int
     ]
     validate_result(record, spec)
     assert compatibility_state(record) == "Working"
+
+
+def test_java_result_uses_maven_coordinates_and_the_reviewed_runtime(record, registry):
+    spec = registry["integrations"]["spring_data_mongodb"]
+    record.update(
+        integration="spring_data_mongodb",
+        **{key: spec[key] for key in ("repository", "owner", "profile")},
+    )
+    record["expected_tests"] = list(spec["expected_tests"])
+    record["tests"] = [
+        {"id": name, "outcome": "passed", "message": ""} for name in spec["expected_tests"]
+    ]
+    record["upstream"].update(
+        version=spec["default_version"],
+        actual_version=spec["default_version"],
+        runtime={"name": "java", "version": "21.0.13"},
+    )
+    record["upstream"]["dependencies"] = [
+        {"name": artifact_name(spec), "version": spec["default_version"], "sha256": "b" * 64},
+        {"name": "commons-logging:commons-logging", "version": "1.3.5", "sha256": "d" * 64},
+    ]
+    validate_result(record, spec)
+    assert compatibility_state(record) == "Working"
+    record["upstream"]["runtime"]["version"] = "17.0.9"
+    with pytest.raises(ValueError, match="runtime"):
+        validate_result(record, spec)
 
 
 @pytest.mark.parametrize("version", ["20.0.0", "3.12.0"])

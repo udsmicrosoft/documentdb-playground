@@ -148,7 +148,12 @@ def test_cleanup_uses_only_the_invocation_label(monkeypatch):
 
 @pytest.mark.parametrize(
     ("name", "integration"),
-    [("pymongo", "pymongo"), ("mongodb-node", "nodejs"), ("nodejs", "nodejs")],
+    [
+        ("pymongo", "pymongo"),
+        ("mongodb-node", "nodejs"),
+        ("nodejs", "nodejs"),
+        ("spring-data-mongodb", "spring_data_mongodb"),
+    ],
 )
 def test_cli_selects_the_registry_default(
     tmp_path, record, registry, monkeypatch, name, integration
@@ -172,6 +177,21 @@ def test_package_cache_is_only_supported_by_node_integrations(tmp_path, registry
     with pytest.raises(ValueError, match="only supported"):
         runner.execute(
             registry, **selection, output=tmp_path / "result.json", package_cache=tmp_path
+        )
+
+
+def test_java_profiles_reject_upstream_release_execution(tmp_path, registry):
+    spec = registry["integrations"]["spring_data_mongodb"]
+    with pytest.raises(ValueError, match="Maven release discovery"):
+        runner.execute(
+            registry,
+            "spring_data_mongodb",
+            spec["default_version"],
+            next(iter(registry["documentdb"])),
+            tmp_path / "result.json",
+            trigger="upstream_release",
+            detection_id="a" * 64,
+            expected_artifact_sha256s=["b" * 64],
         )
 
 

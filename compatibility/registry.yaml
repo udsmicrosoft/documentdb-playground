@@ -105,3 +105,35 @@ integrations:
       - test_drop_index
       - test_duplicate_key_error
       - test_bson_round_trip
+  spring_data_mongodb:
+    repository: https://github.com/spring-projects/spring-data-mongodb
+    owner: "@documentdb/documentdb-maintainers"
+    enabled: true
+    runtime: java
+    package: spring-data-mongodb
+    maven_group: org.springframework.data
+    default_version: "5.2.0"
+    version_pattern: '^5\.2\.0$'
+    profile: java21-linux-x64-spring-data
+    test_file: compatibility/integrations/spring_data_mongodb/test_spring_data_mongodb.java
+    demonstration_file: compatibility/integrations/spring_data_mongodb/test_demonstration.java
+    timeout_seconds: 300
+    freshness_days: 7
+    expected_tests:
+      - test_authenticated_ping
+      - test_model_create
+      - test_insert_many
+      - test_find_by_id
+      - test_find_filter_projection_sort_limit
+      - test_cursor_batches
+      - test_count_documents
+      - test_document_save
+      - test_update_one
+      - test_find_one_and_update
+      - test_delete_one
+      - test_delete_many
+      - test_aggregate
+      - test_schema_indexes
+      - test_duplicate_key_error
+      - test_schema_validation
+      - test_bson_round_trip

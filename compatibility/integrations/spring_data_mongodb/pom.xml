@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Copyright (c) Microsoft Corporation.
+  SPDX-License-Identifier: MIT
+
+  Reference only: regenerates dependencies.lock.json. Maven never runs in the
+  compatibility client image.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.documentdb.compatibility</groupId>
+  <artifactId>spring-data-mongodb-profile</artifactId>
+  <version>1</version>
+  <packaging>jar</packaging>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.data</groupId>
+      <artifactId>spring-data-mongodb</artifactId>
+      <version>5.2.0</version>
+    </dependency>
+    <!-- Optional in spring-data-mongodb, so the driver is selected explicitly. -->
+    <dependency>
+      <groupId>org.mongodb</groupId>
+      <artifactId>mongodb-driver-sync</artifactId>
+      <version>5.13.0</version>
+    </dependency>
+  </dependencies>
+</project>

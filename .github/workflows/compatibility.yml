@@ -12,6 +12,7 @@ on:
           - pymongo
           - mongodb-node
           - mongoose
+          - spring-data-mongodb
         default: all
         required: true
       version:
