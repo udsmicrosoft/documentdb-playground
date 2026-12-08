@@ -5,6 +5,8 @@
 
 import hashlib
 import json
+import urllib.error
+from email.message import Message
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -16,6 +18,23 @@ from compatibility.contracts import ROOT
 pytestmark = pytest.mark.unit
 
 JAR = b"PK\x03\x04 reviewed jar"
+
+
+class Response:
+    def __init__(self, url, content):
+        self.url, self.content = url, content
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def geturl(self):
+        return self.url
+
+    def read(self, limit):
+        return self.content[:limit]
 
 
 @pytest.fixture
@@ -89,23 +108,6 @@ def test_lock_must_select_the_requested_version(tmp_path, reviewed):
 def test_downloads_stay_on_central_without_redirects(monkeypatch):
     with pytest.raises(ValueError, match="outside Maven Central"):
         maven.central_bytes("https://example.test/maven2/a.jar", 10)
-
-    class Response:
-        def __init__(self, url, content):
-            self.url, self.content = url, content
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-        def geturl(self):
-            return self.url
-
-        def read(self, limit):
-            return self.content[:limit]
-
     url = maven.CENTRAL + "/org/example/a/1.0/a-1.0.jar"
     for response, message in [
         (Response("https://example.test/a.jar", b"jar"), "redirect"),
@@ -115,6 +117,32 @@ def test_downloads_stay_on_central_without_redirects(monkeypatch):
         monkeypatch.setattr(maven.urllib.request, "build_opener", lambda *args, o=opener: o)
         with pytest.raises(ValueError, match=message):
             maven.central_bytes(url, 10)
+
+
+def test_transient_central_responses_are_retried_within_a_bound(monkeypatch):
+    url = maven.CENTRAL + "/org/example/a/1.0/a-1.0.jar"
+    statuses = []
+
+    class Opener:
+        def __init__(self, status):
+            self.status = status
+
+        def open(self, address, timeout):
+            statuses.append(self.status)
+            if self.status is not None:
+                raise urllib.error.HTTPError(address, self.status, "", Message(), None)
+            return Response(address, b"jar")
+
+    sequence = iter([429, 503, None])
+    monkeypatch.setattr(maven.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(maven.urllib.request, "build_opener", lambda *args: Opener(next(sequence)))
+    assert maven.central_bytes(url, 10) == b"jar"
+    assert statuses == [429, 503, None]
+    statuses.clear()
+    monkeypatch.setattr(maven.urllib.request, "build_opener", lambda *args: Opener(404))
+    with pytest.raises(urllib.error.HTTPError):
+        maven.central_bytes(url, 10)
+    assert statuses == [404]
 
 
 def test_dependency_list_rejects_unreviewed_entries(monkeypatch):

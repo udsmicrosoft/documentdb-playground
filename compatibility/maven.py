@@ -8,8 +8,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import random
 import re
 import shutil
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -21,6 +24,10 @@ from compatibility.contracts import ROOT, NoRedirect, artifact_name, suite_files
 CENTRAL = "https://repo1.maven.org/maven2"
 MAX_JAR_BYTES = 16 * 1024 * 1024
 MAX_LOCK_BYTES = 64 * 1024
+# Central rate-limits bursts from shared CI runners; retry only transient responses.
+RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
+ATTEMPTS = 4
+MAX_RETRY_SECONDS = 30
 GROUP = r"[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)*"
 ARTIFACT = r"[a-z0-9][a-z0-9_.-]*"
 VERSION = r"[0-9]+\.[0-9]+(?:\.[0-9]+)?(?:[.-][A-Za-z0-9]+)*"
@@ -61,13 +68,26 @@ def central_bytes(url: str, limit: int) -> bytes:
     """Keep downloads bounded and on Maven Central."""
     if not url.startswith(f"{CENTRAL}/"):
         raise ValueError("Artifact URL is outside Maven Central")
-    with urllib.request.build_opener(NoRedirect()).open(url, timeout=30) as response:
-        if response.geturl() != url:
-            raise ValueError("Unexpected Maven Central redirect")
-        content: bytes = response.read(limit + 1)
+    for attempt in range(ATTEMPTS):
+        try:
+            with urllib.request.build_opener(NoRedirect()).open(url, timeout=30) as response:
+                if response.geturl() != url:
+                    raise ValueError("Unexpected Maven Central redirect")
+                content: bytes = response.read(limit + 1)
+            break
+        except urllib.error.HTTPError as error:
+            if error.code not in RETRYABLE_STATUSES or attempt == ATTEMPTS - 1:
+                raise
+            time.sleep(retry_delay(error.headers.get("Retry-After"), attempt))
     if len(content) > limit:
         raise ValueError("Maven Central response exceeded its size limit")
     return content
+
+
+def retry_delay(retry_after: str | None, attempt: int) -> float:
+    if retry_after is not None and retry_after.isdigit():
+        return float(min(int(retry_after), MAX_RETRY_SECONDS))
+    return float(min(2 ** (attempt + 1), MAX_RETRY_SECONDS)) + random.uniform(0, 1)
 
 
 def published_sha1(entry: dict[str, Any]) -> str:
