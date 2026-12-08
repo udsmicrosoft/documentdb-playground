@@ -500,7 +500,8 @@ def markdown(view: dict[str, Any]) -> str:
         "demonstrations are excluded. Freshness follows the registry and execution-input digests.",
         "",
         "The JSON snapshot is available in [status.json](status.json). "
-        "Detailed reports and diagnostics are retained as artifacts of the linked runs.",
+        "Result links open stored records with scenario messages; full logs and reports "
+        "are retained as artifacts of the linked runs for 30 days.",
         "",
     ]
     return "\n".join(lines)

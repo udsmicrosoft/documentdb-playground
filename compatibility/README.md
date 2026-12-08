@@ -256,8 +256,12 @@ After the matrix finishes, reporting validates each selected result's identity,
 trigger, coverage, artifacts, suite digest, and workflow-attempt URL. The summary
 includes every selected integration and database release. Missing or rejected
 results are **Not tested**, with a diagnostic, not fabricated envelopes or an
-earlier attempt's pass. Compatibility failures remain **Failing**, and failed or
-incomplete reports exit nonzero without suppressing matrix failures.
+earlier attempt's pass. Compatibility failures remain **Failing**. Each job writes
+and uploads its result or report first; a final "Require a Working result" or
+"Require every profile to pass" step then fails the job, naming the profiles and
+scenarios that need attention, so matrix failures are never suppressed. The
+summary's "Needs attention" section lists each failed scenario's error line and a
+local reproduction command.
 
 The `compatibility-report-<attempt>` artifact contains `summary.md`, machine-readable
 `summary.json`, accepted envelopes in `results/`, and a combined dashboard in `site/`.
@@ -485,7 +489,9 @@ Freshness and intentional-failure exclusion follow the same rules as the details
 
 The dashboard shows client and DocumentDB versions, the last conclusive evidence,
 the latest attempt's outcome and execution timestamp, and verified scenario
-counts. An incomplete attempt cannot acquire an earlier attempt's success.
+counts. Each row links its workflow run and its latest stored result record, and
+a "Needs attention" list under each integration names failed scenarios, their
+error lines, and a local reproduction command. An incomplete attempt cannot acquire an earlier attempt's success.
 Evidence is ordered by its workflow attempt rather than by test start time, so an
 older run that starts its tests late cannot mask a newer attempt's outcome.
 Workflow failures without usable profile artifacts remain visible separately
