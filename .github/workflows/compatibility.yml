@@ -131,7 +131,13 @@ jobs:
               )
             fi
           fi
-          python -m compatibility.runner "${args[@]}"
+          status=0
+          python -m compatibility.runner "${args[@]}" || status=$?
+          # Exit 1 with a written result is a verdict; the last step fails the job on it.
+          if [ "$status" -eq 1 ] && [ -f "results/$INTEGRATION/$DOCUMENTDB_VERSION/result.json" ]; then
+            status=0
+          fi
+          exit "$status"
       - name: Retain integration results and sanitized diagnostics
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -140,6 +146,11 @@ jobs:
           path: results/
           if-no-files-found: error
           retention-days: 30
+      - name: Require a Working result
+        if: always() && steps.suite.outcome == 'success'
+        env:
+          RESULT: results/${{ matrix.integration }}/${{ matrix.documentdb_version }}/result.json
+        run: python -m compatibility.workflow verdict --result "$RESULT"
   report:
     name: Combined compatibility report
     needs: [plan, test]
@@ -162,6 +173,7 @@ jobs:
           path: incoming
           merge-multiple: true
       - name: Render combined results, including missing or failed integrations
+        id: render
         if: always()
         env:
           INTEGRATION: ${{ inputs.integration }}
@@ -188,7 +200,11 @@ jobs:
           if [ -n "$EXPECTED_NPM_BUNDLE_SHA256" ]; then
             args+=(--expected-npm-bundle-sha256 "$EXPECTED_NPM_BUNDLE_SHA256")
           fi
-          python -m compatibility.workflow report "${args[@]}"
+          status=0
+          python -m compatibility.workflow report "${args[@]}" || status=$?
+          # Exit 1 with a written report is a verdict; the last step fails the job on it.
+          if [ "$status" -eq 1 ] && [ -f report/summary.json ]; then status=0; fi
+          exit "$status"
       - name: Retain the combined summary and dashboard
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -197,3 +213,6 @@ jobs:
           path: report/
           if-no-files-found: error
           retention-days: 30
+      - name: Require every profile to pass
+        if: always() && steps.render.outcome == 'success'
+        run: python -m compatibility.workflow verdict --summary report/summary.json

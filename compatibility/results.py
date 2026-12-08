@@ -111,6 +111,12 @@ def diagnostic_line(message: str, limit: int = 200) -> str:
     return (pytest_errors or lines or [""])[0][:limit]
 
 
+def annotation(value: str, *, data: bool = True) -> str:
+    """Escape text for a GitHub workflow command so client output cannot inject commands."""
+    value = value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return value if data else value.replace(":", "%3A").replace(",", "%2C")
+
+
 def reproduce_command(integration: str, version: str, documentdb_version: str) -> str:
     label = integration_label(integration)
     return (

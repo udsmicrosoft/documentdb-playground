@@ -363,3 +363,37 @@ def test_report_cli_fails_without_letting_diagnostics_inject_summary_rows(
     assert (
         "hidden detail" not in summary and "Reproduce: `python -m compatibility.runner" in summary
     )
+
+
+def test_verdict_names_failed_scenarios_after_evidence_is_retained(
+    tmp_path, monkeypatch, capsys, record
+):
+    path = tmp_path / "result.json"
+    path.write_text(json.dumps(record))
+    assert run_cli(monkeypatch, "verdict", f"--result={path}") == 0
+    record["tests"][0]["outcome"] = "failed"
+    path.write_text(json.dumps(record))
+    capsys.readouterr()
+    assert run_cli(monkeypatch, "verdict", f"--result={path}") == 1
+    message, annotation = capsys.readouterr().out.splitlines()
+    assert message.startswith("pymongo ") and f": Failing ({record['tests'][0]['id']})" in message
+    assert annotation.startswith("::error title=Compatibility verdict::pymongo ")
+
+
+def test_verdict_lists_every_profile_that_needs_attention(
+    tmp_path, monkeypatch, capsys, selection, runs, records
+):
+    records[selection["integration"]]["tests"][0]["outcome"] = "failed"
+    output = tmp_path / "report"
+    run_cli(
+        monkeypatch,
+        "report",
+        f"--input={write_records(tmp_path / 'incoming', records)}",
+        f"--output={output}",
+        f"--documentdb-version={selection['documentdb_version']}",
+    )
+    capsys.readouterr()
+    assert run_cli(monkeypatch, "verdict", f"--summary={output / 'summary.json'}") == 1
+    message = capsys.readouterr().out.splitlines()[0]
+    assert message.startswith(f"1 of {len(runs)} profiles need attention: pymongo ")
+    assert run_cli(monkeypatch, "verdict", f"--result={tmp_path / 'missing.json'}") == 2

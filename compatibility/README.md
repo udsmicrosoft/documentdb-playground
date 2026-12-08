@@ -172,7 +172,10 @@ reproduction command. The job log names the same scenarios and adds error
 annotations to the run page. The details page also links each profile's latest
 result record on the `compatibility-data` branch, which keeps full messages after
 workflow artifacts expire; `result.log` in the run's artifact has the client's
-complete output. Distinguish an operation mismatch from a package-download,
+complete output. Each workflow job writes and retains its evidence before a final
+"Require …" step fails it, so a red verdict step means a compatibility or
+coverage problem, while a red earlier step means the evidence itself could not be
+produced. Distinguish an operation mismatch from a package-download,
 readiness, or cleanup failure. Include a minimal synthetic reproduction, the
 integration and database versions, the profile, and sanitized result/log details.
 Never share credentials or customer data.

@@ -16,6 +16,7 @@ import yaml
 from packaging.version import Version
 
 from compatibility.contracts import (
+    compatibility_state,
     default_documentdb_version,
     documentdb_release_tag,
     integration_id,
@@ -27,6 +28,7 @@ from compatibility.publish import render
 from compatibility.readme import attention, markdown_cell
 from compatibility.results import (
     RunKey,
+    annotation,
     append_result,
     diagnostic_line,
     read_result,
@@ -243,11 +245,53 @@ def collect_report(
     return success
 
 
+def verdict(result_path: Path | None, summary_path: Path | None) -> int:
+    """Fail a job after its evidence is retained, naming what needs attention."""
+    if result_path is not None:
+        result = read_result(result_path)
+        state = compatibility_state(result)
+        if state == "Working" and not result["execution_error"]:
+            print("Working: every required scenario passed.")
+            return 0
+        failed = [test["id"] for test in result["tests"] if test["outcome"] in ("failed", "error")]
+        message = (
+            f"{integration_label(result['integration'])} {result['upstream']['version']} on "
+            f"DocumentDB {documentdb_release_tag(result['documentdb']['version'])}: {state}"
+            + (f" ({', '.join(failed)})" if failed else "")
+            + ". The job log names each scenario's error; the run summary has a reproduce command."
+        )
+    else:
+        assert summary_path is not None
+        summary = json.loads(summary_path.read_text())
+        if summary["success"]:
+            print("All selected profiles passed.")
+            return 0
+        names = [
+            f"{row['integration_label']} {row['upstream_version']} "
+            f"on {row['documentdb_release_tag']}"
+            for row in summary["integrations"]
+            if row["state"] != "Working"
+        ]
+        message = (
+            f"{len(names)} of {len(summary['integrations'])} profiles need attention: "
+            f"{', '.join(names)}."
+            if names
+            else "The combined report recorded reporting errors."
+        ) + " See the run summary for failing scenarios and reproduce commands."
+    print(message)
+    print(f"::error title=Compatibility verdict::{annotation(message)}")
+    return 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     changed = commands.add_parser("changed-releases")
     changed.add_argument("--previous", type=Path, required=True)
+    decision = commands.add_parser("verdict", help="Fail unless retained evidence is Working")
+    evidence = decision.add_mutually_exclusive_group(required=True)
+    evidence.add_argument("--result", type=Path)
+    evidence.add_argument("--summary", type=Path)
     for name in ("matrix", "report"):
         command = commands.add_parser(name)
         command.add_argument("--integration", default="all")
@@ -271,6 +315,12 @@ def main() -> int:
             command.add_argument("--summary", type=Path)
             command.add_argument("--expected-npm-bundle-sha256")
     args = parser.parse_args()
+    if args.command == "verdict":
+        try:
+            return verdict(args.result, args.summary)
+        except (OSError, ValueError, KeyError) as error:
+            print(f"Invalid compatibility evidence: {error}", file=sys.stderr)
+            return 2
     try:
         registry = read_registry()
         if args.command == "changed-releases":

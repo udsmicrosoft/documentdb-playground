@@ -162,6 +162,37 @@ def test_failures_keep_their_evidence_and_still_fail_the_run(workflow):
         assert not any(item.get("continue-on-error") for item in [job, *job["steps"]])
         upload = step(job, "upload-artifact@")
         assert (upload["if"], upload["with"]["if-no-files-found"]) == ("always()", "error")
+    for job, evidence in (("test", "suite"), ("report", "render")):
+        gate = jobs[job]["steps"][-1]
+        assert gate["if"] == f"always() && steps.{evidence}.outcome == 'success'"
+        assert "-m compatibility.workflow verdict" in gate["run"]
+
+
+@pytest.mark.parametrize(
+    ("job", "evidence", "exit_code", "expected"),
+    [
+        ("test", "results/pymongo/1.2.0/result.json", 1, 0),
+        ("test", None, 1, 1),
+        ("test", "results/pymongo/1.2.0/result.json", 2, 2),
+        ("report", "report/summary.json", 1, 0),
+        ("report", None, 1, 1),
+    ],
+)
+def test_written_evidence_defers_the_verdict_to_the_final_step(
+    workflow, tmp_path, job, evidence, exit_code, expected
+):
+    if evidence:
+        (tmp_path / evidence).parent.mkdir(parents=True)
+        (tmp_path / evidence).write_text("{}")
+    names = (*INPUTS, "EXPECTED_ARTIFACTS", "NPM_BUNDLE", "EXPECTED_NPM_BUNDLE_SHA256")
+    environment = {
+        **dict.fromkeys(names, ""),
+        "INTEGRATION": "pymongo",
+        "DOCUMENTDB_VERSION": "1.2.0",
+        "EXIT_CODE": str(exit_code),
+    }
+    script = PRELUDE + step(workflow["jobs"][job], "-m compatibility.")["run"]
+    assert bash(script, tmp_path, **environment).returncode == expected
 
 
 def expand(template, **values):

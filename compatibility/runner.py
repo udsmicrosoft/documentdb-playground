@@ -44,7 +44,7 @@ from compatibility.contracts import (
     version_allowed,
 )
 from compatibility.npm import prepare_node_client, read_npm_bundle, validate_npm_bundle
-from compatibility.results import diagnostic_line, reproduce_command
+from compatibility.results import annotation, diagnostic_line, reproduce_command
 
 LABEL = "org.documentdb.compatibility.run"
 MAX_COMMAND_OUTPUT = 4 * 1024 * 1024
@@ -548,12 +548,6 @@ def main() -> int:
     print(f"{state}: {args.output}")
     report_problems(result, state)
     return 0 if state == "Working" and not result["execution_error"] else 1
-
-
-def annotation(value: str, *, data: bool = True) -> str:
-    """Escape text for a GitHub workflow command so client output cannot inject commands."""
-    value = value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-    return value if data else value.replace(":", "%3A").replace(",", "%2C")
 
 
 def report_problems(result: dict[str, Any], state: str) -> None:
