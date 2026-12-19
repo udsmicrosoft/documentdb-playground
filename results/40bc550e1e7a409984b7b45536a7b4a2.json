@@ -1,0 +1,52 @@
+{
+  "schema_version": 2,
+  "id": "40bc550e1e7a409984b7b45536a7b4a2",
+  "integration": "pymongo",
+  "repository": "https://github.com/mongodb/mongo-python-driver",
+  "owner": "@documentdb/documentdb-maintainers",
+  "profile": "python312-linux-x64-sync",
+  "suite_digest": "9645735a80ca0ce262fbfea0089928a3603b98c7c80c5e66a4fe204bff2962ae",
+  "documentdb": {
+    "version": "0.117.0",
+    "image": "ghcr.io/documentdb/documentdb/documentdb-local@sha256:d972e7145da660ad4892ce6f5c22039086ff5148dce7225f20b76af959cd2ce0",
+    "actual_extension_version": null,
+    "actual_postgres_version": null
+  },
+  "upstream": {
+    "version": "4.18.0",
+    "actual_version": null,
+    "artifact_sha256": "21a0b97c0fcb9ce63895e37642e64dbb119b27053f7b5292ca9dfb597c1bca5f",
+    "client_image": "sha256:b29561f26dd9e84f0feee043e21ac782b73bb4d2a20333962e9160fb02a3cb26",
+    "runtime": {
+      "name": "python",
+      "version": null
+    },
+    "dependencies": []
+  },
+  "expected_tests": [
+    "test_authenticated_ping",
+    "test_insert_one",
+    "test_insert_many",
+    "test_find_one",
+    "test_find_filter_projection_sort_limit",
+    "test_cursor_batches",
+    "test_count_documents",
+    "test_update_one",
+    "test_find_one_and_update",
+    "test_delete_one",
+    "test_delete_many",
+    "test_aggregate",
+    "test_create_indexes",
+    "test_list_indexes",
+    "test_drop_index",
+    "test_duplicate_key_error",
+    "test_bson_round_trip"
+  ],
+  "tests": [],
+  "started_at": "2026-12-19T10:59:29.456308+00:00",
+  "finished_at": "2026-12-19T11:01:24.387112+00:00",
+  "trigger": "scheduled",
+  "run_url": "https://github.com/udsmicrosoft/documentdb-playground/actions/runs/50479072085/attempts/1",
+  "demonstration": false,
+  "execution_error": "RuntimeError: Database exited before readiness: Release Version: 0.117-0 (commit 28cc012070ce798361ed265251ec159180b7889f, built 2026-09-10T01:30:48Z, postgresql 17)\n[ENTRYPOINT] DocumentDB container starting...\n[ENTRYPOINT] Log streaming will be enabled for PostgreSQL logs\nSetting up centralized log directory at /var/log/documentdb...\nCentralized log directory created with the following structure:\n  /var/log/documentdb/gateway_entrypoint.log\n  /var/log/documentdb/gateway.log\n  /var/log/documentdb/oss_server.log\n  /var/log/documentdb/postgres/pglog.log (will be symlinked)\nUsing username: compat_user\nUsing owner: documentdb\nUsing data path: /data\nStarting PostgreSQL server on port 9712...\nEnsuring proper permissions on data directory: /data\nSetting ownership of /data to documentdb:documentdb\nSetting permissions on /data\nStarting OSS server...\nOption a needs a valid argument. use -h to get help.\nOSS server started.\n[ENTRYPOINT] Setting up PostgreSQL log streaming...\nSetting up PostgreSQL log streaming from /var/log/documentdb/postgres/pglog.log...\nWarning: PostgreSQL log file not found at /data/pglog.log\nLog file /var/log/documentdb/postgres/pglog.log not found, skipping streaming\nStarting log streaming from /var/log/postgresql/postgresql-17-main.log with prefix [POSTGRES-SYSTEM]...\nLog streaming started with PID: 68\nStarting log streaming from /var/log/documentdb/oss_server.log with prefix [OSS-SERVER]...\nLog streaming started with PID: 70\nChecking if PostgreSQL is running...\n[OSS-SERVER] Option a needs a valid argument. use -h to get help.\nPostgreSQL failed to start within 60 seconds.\nOption a needs a valid argument. use -h to get help.\n"
+}
