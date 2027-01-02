@@ -2,14 +2,14 @@
 
 The latest attempt is separate from the last conclusive compatibility evidence.
 
-Latest workflow attempt: [53148197432, attempt 1](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53148197432/attempts/1), started **2027-01-01 13:56:25 UTC**, workflow conclusion **success**.
+Latest workflow attempt: [53298400262, attempt 1](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53298400262/attempts/1), started **2027-01-02 12:37:28 UTC**, workflow conclusion **success**.
 
 ## mongoose
 
 | Client / DocumentDB | Profile | Evidence | Verified cases | Last conclusive | Latest attempt | Attempted at | Details |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 9.11.0 / v0.117-0 | node24-linux-x64-mongoose | Working | 17/17 | 2027-01-01 13:57:20 UTC | Working | 2027-01-01 13:57:20 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53148197432/attempts/1) |
-| 9.11.0 / v1.2-0 | node24-linux-x64-mongoose | Working | 17/17 | 2027-01-01 13:57:25 UTC | Working | 2027-01-01 13:57:25 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53148197432/attempts/1) |
+| 9.11.0 / v0.117-0 | node24-linux-x64-mongoose | Working | 17/17 | 2027-01-02 12:38:36 UTC | Working | 2027-01-02 12:38:36 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53298400262/attempts/1) |
+| 9.11.0 / v1.2-0 | node24-linux-x64-mongoose | Working | 17/17 | 2027-01-02 12:38:29 UTC | Working | 2027-01-02 12:38:29 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53298400262/attempts/1) |
 
 <a name="nodejs"></a>
 
@@ -17,15 +17,15 @@ Latest workflow attempt: [53148197432, attempt 1](https://github.com/udsmicrosof
 
 | Client / DocumentDB | Profile | Evidence | Verified cases | Last conclusive | Latest attempt | Attempted at | Details |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.7.0 / v0.117-0 | node24-linux-x64-async | Working | 17/17 | 2027-01-01 13:57:18 UTC | Working | 2027-01-01 13:57:18 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53148197432/attempts/1) |
-| 7.7.0 / v1.2-0 | node24-linux-x64-async | Working | 17/17 | 2027-01-01 13:57:15 UTC | Working | 2027-01-01 13:57:15 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53148197432/attempts/1) |
+| 7.7.0 / v0.117-0 | node24-linux-x64-async | Working | 17/17 | 2027-01-02 12:38:16 UTC | Working | 2027-01-02 12:38:16 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53298400262/attempts/1) |
+| 7.7.0 / v1.2-0 | node24-linux-x64-async | Working | 17/17 | 2027-01-02 12:38:22 UTC | Working | 2027-01-02 12:38:22 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53298400262/attempts/1) |
 
 ## pymongo
 
 | Client / DocumentDB | Profile | Evidence | Verified cases | Last conclusive | Latest attempt | Attempted at | Details |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 4.18.0 / v0.117-0 | python312-linux-x64-sync | Working | 17/17 | 2027-01-01 13:57:17 UTC | Working | 2027-01-01 13:57:17 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53148197432/attempts/1) |
-| 4.18.0 / v1.2-0 | python312-linux-x64-sync | Working | 17/17 | 2027-01-01 13:57:18 UTC | Working | 2027-01-01 13:57:18 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53148197432/attempts/1) |
+| 4.18.0 / v0.117-0 | python312-linux-x64-sync | Working | 17/17 | 2027-01-02 12:38:18 UTC | Working | 2027-01-02 12:38:18 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53298400262/attempts/1) |
+| 4.18.0 / v1.2-0 | python312-linux-x64-sync | Working | 17/17 | 2027-01-02 12:38:13 UTC | Working | 2027-01-02 12:38:13 UTC | [Run](https://github.com/udsmicrosoft/documentdb-playground/actions/runs/53298400262/attempts/1) |
 
 Timestamps describe executions, not dashboard refreshes. Intentional-failure demonstrations are excluded. Freshness follows the registry and execution-input digests.
 
